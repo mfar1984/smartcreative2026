@@ -344,18 +344,54 @@
 
                 <x-admin.field-row
                     label="Add Pictures"
-                    help="JPG, PNG or WebP up to 4 MB each, and up to 8 per product. Square or landscape works best; the card crops to a square."
-                    for="images"
-                    error="images.0">
+                    help="JPG, PNG or WebP up to 4 MB each, as many as the product needs. Square or landscape works best; the card crops to a square."
+                    for="images">
+
+                    @php
+                        /*
+                         | No cap on pictures per product, but PHP still limits one save:
+                         | max_file_uploads drops any file past the count without a word,
+                         | and post_max_size throws the whole form away. Read here so the
+                         | browser can stop a selection before it is sent.
+                         */
+                        $iniBytes = static function (string $value): int {
+                            $value = trim($value);
+                            $number = (int) $value;
+                            return match (strtolower(substr($value, -1))) {
+                                'g' => $number * 1024 ** 3,
+                                'm' => $number * 1024 ** 2,
+                                'k' => $number * 1024,
+                                default => $number,
+                            };
+                        };
+                        $maxFilesPerSave = max(1, (int) ini_get('max_file_uploads'));
+                        $maxPostBytes = $iniBytes((string) ini_get('post_max_size'));
+                    @endphp
 
                     <input type="file" id="images" name="images[]" multiple accept="image/jpeg,image/png,image/webp"
+                           data-max-files="{{ $maxFilesPerSave }}"
+                           data-max-bytes="{{ $maxPostBytes }}"
                            class="block w-full text-sm text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-600 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-blue-700 file:cursor-pointer">
 
                     <div id="image-preview" class="hidden grid grid-cols-3 sm:grid-cols-5 gap-3 mt-3"></div>
 
+                    <p id="image-limit-warning" class="hidden text-xs text-red-600 mt-2"></p>
+
                     @error('images')
                         <p class="text-xs text-red-600 mt-2">{{ $message }}</p>
                     @enderror
+
+                    {{-- One line per picture that failed, not only the first. --}}
+                    @foreach ($errors->get('images.*') as $messages)
+                        @foreach ($messages as $message)
+                            <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
+                        @endforeach
+                    @endforeach
+
+                    <p class="text-xs text-gray-500 mt-2">
+                        Up to {{ $maxFilesPerSave }} pictures can go up in one save. For more, save
+                        and then add the next batch; they are added to the ones already here.
+                    </p>
 
                     <p class="text-xs text-gray-500 mt-2">
                         The first picture a product gets becomes the one on the card, so it is never
@@ -961,10 +997,42 @@
             return;
         }
 
+        const warning = document.getElementById('image-limit-warning');
+        const maxFiles = parseInt(field.dataset.maxFiles, 10) || 0;
+        const maxBytes = parseInt(field.dataset.maxBytes, 10) || 0;
+
         field.addEventListener('change', function () {
             preview.innerHTML = '';
 
-            const files = Array.from(this.files || []);
+            let files = Array.from(this.files || []);
+            let problem = '';
+
+            /*
+             | Over the server's per-save limits PHP drops files silently or throws
+             | the whole form away, so refuse the selection here and say why.
+             */
+            if (maxFiles && files.length > maxFiles) {
+                problem = files.length + ' pictures chosen, but only ' + maxFiles
+                    + ' can go up in one save. Choose up to ' + maxFiles
+                    + ', save, then add the rest.';
+            } else if (maxBytes) {
+                const total = files.reduce(function (sum, f) { return sum + f.size; }, 0);
+                if (total > maxBytes * 0.9) {
+                    problem = 'These pictures add up to ' + (total / 1048576).toFixed(1)
+                        + ' MB, more than the server accepts in one save (about '
+                        + Math.floor(maxBytes * 0.9 / 1048576) + ' MB). Choose fewer, save, then add the rest.';
+                }
+            }
+
+            if (warning) {
+                warning.textContent = problem;
+                warning.classList.toggle('hidden', problem === '');
+            }
+
+            if (problem) {
+                this.value = '';
+                files = [];
+            }
 
             preview.classList.toggle('hidden', files.length === 0);
 

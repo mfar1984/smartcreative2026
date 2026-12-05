@@ -18,9 +18,6 @@ class ShopProductRequest extends FormRequest
      */
     private const MAX_VARIANTS = 60;
 
-    /** How many pictures one product may carry. */
-    private const MAX_IMAGES = 8;
-
     /**
      * Caps on the add-on builder. Lower than the option cap because an add-on is a
      * question put to the buyer, and twenty questions on one product page is already
@@ -167,7 +164,12 @@ class ShopProductRequest extends FormRequest
 
             /* ---------------- Images ---------------- */
 
-            'images' => ['array', 'max:' . self::MAX_IMAGES],
+            /*
+             | No cap on how many pictures a product carries. The only ceiling per save
+             | is the server's own (PHP max_file_uploads and post_max_size), which the
+             | form reads and warns about before anything is sent.
+             */
+            'images' => ['array'],
             'images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'remove_images' => ['array'],
             'remove_images.*' => ['integer'],
@@ -260,7 +262,10 @@ class ShopProductRequest extends FormRequest
             'payment_methods.min' => 'Choose at least one way this product can be paid for. With none ticked nobody could buy it.',
             'payment_methods.*.in' => 'That is not a payment method this shop knows about.',
 
-            'images.max' => 'A product can carry at most ' . self::MAX_IMAGES . ' images.',
+            'images.*.image' => 'Picture :position is not an image.',
+            'images.*.mimes' => 'Picture :position must be a JPG, PNG or WebP file.',
+            'images.*.max' => 'Picture :position is larger than 4 MB.',
+            'images.*.uploaded' => 'Picture :position did not finish uploading. It may be too large for the server; try a smaller file.',
             'variants.max' => 'A product can carry at most ' . self::MAX_VARIANTS . ' options.',
             'variants.*.label.required' => 'Every option needs a label, for example "Size M".',
             'variants.*.price.numeric' => 'An option price must be a number, or blank to use the product price.',
