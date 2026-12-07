@@ -262,7 +262,10 @@ final class PuzzleGame implements GameDefinition, ChecksReadiness, TakesUploads,
                 'label' => sprintf('%s · %d × %d (%d pieces)', $picture->name, $cols, $rows, $count),
             ],
             PuzzleGrid::floorMs($count),
-            min(PuzzleGrid::limitMs($count), $challenge->runLimitMs()),
+            // As long as the round allows, and no shorter. The limit is not what
+            // decides who wins; it is only there so every run ends before its
+            // round does.
+            $challenge->runLimitMs(),
         );
     }
 
@@ -368,6 +371,11 @@ final class PuzzleGame implements GameDefinition, ChecksReadiness, TakesUploads,
     public function wantedRunMs(array $options): int
     {
         return PuzzleGrid::wantedMs($this->mostPieces($options));
+    }
+
+    public function roomyRunMs(array $options): int
+    {
+        return PuzzleGrid::roomyMs($this->mostPieces($options));
     }
 
     /**

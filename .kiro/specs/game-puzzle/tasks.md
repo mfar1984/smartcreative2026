@@ -182,3 +182,11 @@ Satu halaman, satu gambar contoh, tiada server. Tujuannya menjawab satu soalan: 
 - [ ] 27. Hidupkan game dalam katalog (pengguna)
   - Selepas 24 hingga 26: tanda **Active** pada Smart Puzzle di skrin Catalogue
   - _Requirements: 1.4_
+
+- The time limit was loosened. The limit does not decide who wins (the quickest
+  time does); it only makes every run end before its round. A run is now given
+  as long as the challenge allows (entry cut-off less 20 seconds), with no cap
+  per piece. On save the cut-off is raised to 20 seconds a piece plus 20, never
+  beyond half a round or 1800 seconds, and never below what the puzzle needs
+  (6 seconds a piece plus 20). A challenge that already has runs keeps its
+  cut-off.

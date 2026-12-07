@@ -381,8 +381,8 @@ function boot(mount) {
             height: game.picture.height,
             guide: offline.guide,
             seed: offline.seed ?? (offline.pieces * 7919 + 17) >>> 0,
-            // The same twelve seconds a piece the server allows.
-            limit_ms: cols * rows * 12000,
+            // The twenty seconds a piece the server gives where a round has room.
+            limit_ms: cols * rows * 20000,
         };
     }
 

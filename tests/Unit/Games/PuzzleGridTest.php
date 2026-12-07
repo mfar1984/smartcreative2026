@@ -39,8 +39,8 @@ class PuzzleGridTest extends TestCase
     public function test_the_limits_are_counted_in_pieces(): void
     {
         $this->assertSame(6000, PuzzleGrid::floorMs(20));
-        $this->assertSame(240000, PuzzleGrid::limitMs(20));
         $this->assertSame(120000, PuzzleGrid::wantedMs(20));
+        $this->assertSame(400000, PuzzleGrid::roomyMs(20));
     }
 
     public function test_a_size_that_is_not_on_offer_becomes_the_default(): void

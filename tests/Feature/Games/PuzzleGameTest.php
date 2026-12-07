@@ -314,21 +314,22 @@ class PuzzleGameTest extends GamesTestCase
     {
         $this->makeEverythingReady();
 
-        // 40 pieces of this picture are 6 × 7, which want 4 minutes 12 seconds.
+        // 40 pieces of this picture are 6 × 7, which need 4 minutes 12 seconds
+        // and are given 14 minutes where the round has room, as an hour has.
         // The form was sent with the default cut-off of 180 seconds, which
         // gives a run 2:40.
         $this->actingAs($this->admin = $this->superAdmin());
 
         $this->post(route('admin.games.challenges.store'), $this->challengeForm($this->puzzleForm([$this->picture()], pieces: '40')))
             ->assertSessionHasNoErrors()
-            ->assertSessionHas('warning', fn (string $notice) => str_contains($notice, 'raised from 180 to 280 seconds')
+            ->assertSessionHas('warning', fn (string $notice) => str_contains($notice, 'raised from 180 to 860 seconds')
                 && str_contains($notice, 'Smart Puzzle')
-                && str_contains($notice, '4 minutes 20 seconds'));
+                && str_contains($notice, 'up to 14 minutes'));
 
         $challenge = GameChallenge::sole();
 
-        // 252 seconds of play and the 20 a run is cut off early, rounded up.
-        $this->assertSame(280, $challenge->entry_cutoff_seconds);
+        // 840 seconds of play and the 20 a run is cut off early.
+        $this->assertSame(860, $challenge->entry_cutoff_seconds);
         $this->assertGreaterThanOrEqual(252000, $challenge->runLimitMs());
         $this->assertTrue(ChallengeReadiness::ready($challenge, now()));
     }
@@ -337,11 +338,11 @@ class PuzzleGameTest extends GamesTestCase
     {
         $this->actingAs($this->admin = $this->superAdmin());
 
-        $this->post(route('admin.games.challenges.store'), $this->challengeForm($this->puzzleForm([$this->picture()], ['entry_cutoff_seconds' => '600'], pieces: '40')))
+        $this->post(route('admin.games.challenges.store'), $this->challengeForm($this->puzzleForm([$this->picture()], ['entry_cutoff_seconds' => '900'], pieces: '40')))
             ->assertSessionHasNoErrors()
             ->assertSessionMissing('warning');
 
-        $this->assertSame(600, GameChallenge::sole()->entry_cutoff_seconds);
+        $this->assertSame(900, GameChallenge::sole()->entry_cutoff_seconds);
 
         // And a challenge of the rally alone is never touched.
         $this->post(route('admin.games.challenges.store'), $this->challengeForm(['slug' => 'rally-only']))
@@ -365,6 +366,19 @@ class PuzzleGameTest extends GamesTestCase
 
         $this->assertSame(620, $challenge->entry_cutoff_seconds);
         $this->assertLessThan(15 * 60, $challenge->entry_cutoff_seconds);
+    }
+
+    public function test_a_short_round_gives_the_puzzle_no_more_than_half_of_itself(): void
+    {
+        $this->actingAs($this->superAdmin());
+
+        // 42 pieces would be given 14 minutes, and a round is only 15. Entries
+        // stay open for half the round: the cut-off stops at 7 minutes 30.
+        $this->post(route('admin.games.challenges.store'), $this->challengeForm($this->puzzleForm([$this->picture()], [
+            'round_minutes' => '15',
+        ], pieces: '40')))->assertSessionHasNoErrors();
+
+        $this->assertSame(450, GameChallenge::sole()->entry_cutoff_seconds);
     }
 
     public function test_a_challenge_whose_cut_off_was_shortened_since_is_still_held_back(): void
@@ -393,10 +407,12 @@ class PuzzleGameTest extends GamesTestCase
 
         $setup = $challenge->rounds()->firstOrFail()->setups()->firstOrFail();
 
-        // 9 × 11 of an 800 × 1000 picture, 12 seconds a piece, capped by the challenge: 1200 s.
+        // 9 × 11 of an 800 × 1000 picture. A run is given as long as the
+        // challenge allows: the cut-off went up to the most there is, 1800 s.
         $this->assertSame([9, 11], [$setup->setup['cols'], $setup->setup['rows']]);
         $this->assertSame(99 * 300, $setup->floor_value);
-        $this->assertSame(min(99 * 12000, 1_200_000), $setup->limit_value);
+        $this->assertSame(1_780_000, $setup->limit_value);
+        $this->assertSame($challenge->runLimitMs(), $setup->limit_value);
     }
 
     public function test_a_chosen_picture_whose_file_has_gone_holds_the_challenge_back(): void
@@ -445,7 +461,7 @@ class PuzzleGameTest extends GamesTestCase
             $this->assertSame($upright ? [4, 5] : [5, 4], [$setup->setup['cols'], $setup->setup['rows']]);
             $this->assertSame('outline', $setup->setup['guide']);
             $this->assertSame(6000, $setup->floor_value);
-            $this->assertSame(160000, $setup->limit_value);
+            $this->assertSame(400000, $setup->limit_value);
             $this->assertStringContainsString('(20 pieces)', $setup->setup['label']);
         }
     }
@@ -486,7 +502,7 @@ class PuzzleGameTest extends GamesTestCase
         $start->assertJsonPath('game.cols', 4);
         $start->assertJsonPath('game.rows', 5);
         $start->assertJsonPath('game.guide', 'outline');
-        $start->assertJsonPath('game.limit_ms', 160000);
+        $start->assertJsonPath('game.limit_ms', 400000);
         $this->assertIsInt($start->json('game.seed'));
 
         $run = $this->recorded();

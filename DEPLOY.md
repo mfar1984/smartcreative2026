@@ -437,9 +437,10 @@ migration above. Run the migration before anybody opens either screen.
   from the link under the pictures on the challenge form, or from the foot of Games,
   Catalogue.
 - **Before a challenge uses it:** press Try on a picture's card in the library and put the
-  puzzle together on a phone. A puzzle of
-  more than about twenty pieces needs a longer entry cut-off than the default; the
-  challenge's own checklist says how long, and opening is refused until it is.
+  puzzle together on a phone. Saving a challenge sets its entry cut-off for the
+  puzzle by itself: twenty seconds a piece where the rounds have room, never more
+  than half a round, and a run is then allowed as long as that cut-off gives. A
+  challenge that already has runs keeps the cut-off it had.
 
 ### No cron, no queue, no websocket
 

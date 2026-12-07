@@ -20,11 +20,15 @@ final class PuzzleGrid
     /** Nobody places a piece quicker than this, start to finish, every piece. */
     private const FLOOR_MS_A_PIECE = 300;
 
-    /** What a run is given when the challenge has room for it. */
-    private const LIMIT_MS_A_PIECE = 12_000;
-
     /** What a first-time player on a phone needs to have a fair chance. */
     private const WANTED_MS_A_PIECE = 6_000;
+
+    /**
+     * What lets a slow player finish all the same. Slow loses anyway: the
+     * quickest time wins. This is only so a slow run ends with a time on the
+     * board and not with nothing, wherever a round has the room for it.
+     */
+    private const ROOMY_MS_A_PIECE = 20_000;
 
     /**
      * Columns and rows for a number of pieces and a picture's shape, so the
@@ -54,14 +58,14 @@ final class PuzzleGrid
         return $count * self::FLOOR_MS_A_PIECE;
     }
 
-    public static function limitMs(int $count): int
-    {
-        return $count * self::LIMIT_MS_A_PIECE;
-    }
-
     public static function wantedMs(int $count): int
     {
         return $count * self::WANTED_MS_A_PIECE;
+    }
+
+    public static function roomyMs(int $count): int
+    {
+        return $count * self::ROOMY_MS_A_PIECE;
     }
 
     /** What was chosen, if it is one of the sizes on offer; the default otherwise. */

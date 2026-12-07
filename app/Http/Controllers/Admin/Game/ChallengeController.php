@@ -470,7 +470,7 @@ class ChallengeController extends Controller
             'ends_at' => [$locked ? 'nullable' : 'required', 'date_format:' . self::WHEN],
             'round_minutes' => [$locked ? 'nullable' : 'required', 'integer', 'between:15,240'],
             'attempts_per_round' => [$locked ? 'nullable' : 'required', 'integer', 'between:1,20'],
-            'entry_cutoff_seconds' => [$locked ? 'nullable' : 'required', 'integer', 'min:60', 'max:1800'],
+            'entry_cutoff_seconds' => [$locked ? 'nullable' : 'required', 'integer', 'min:60', 'max:' . self::MOST_CUTOFF],
             'prize_mode' => ['required', Rule::in(array_keys(GameChallenge::PRIZE_MODES))],
             'points_table' => [$locked ? 'nullable' : 'required', 'string', 'max:400'],
             'participation_points' => ['required', 'integer', 'between:0,100'],
@@ -542,12 +542,17 @@ class ChallengeController extends Controller
         // A game that needs longer runs than the cut-off allows gets them: the
         // cut-off is raised to fit, and whoever saved is told. Working it out
         // is the system's job, not theirs.
-        [$needed, $forGame] = $this->cutoffNeeded($games);
+        //
+        // Beyond what it needs, the game is given what lets a slow player
+        // finish as well, as far as the round has room: never more than half a
+        // round, so entries are open for at least the other half.
+        [$needed, $forGame, $roomy] = $this->cutoffNeeded($games);
+        $given = max($needed, min($roomy, self::MOST_CUTOFF, intdiv($round, 20) * 10));
         $this->cutoffRaised = null;
 
-        if ($needed > (int) $data['entry_cutoff_seconds']) {
-            $this->cutoffRaised = [(int) $data['entry_cutoff_seconds'], $needed, $forGame];
-            $data['entry_cutoff_seconds'] = $needed;
+        if ($given > (int) $data['entry_cutoff_seconds']) {
+            $this->cutoffRaised = [(int) $data['entry_cutoff_seconds'], $given, $forGame];
+            $data['entry_cutoff_seconds'] = $given;
         }
 
         if ((int) $data['entry_cutoff_seconds'] >= $round) {
@@ -582,6 +587,9 @@ class ChallengeController extends Controller
         ], $games];
     }
 
+    /** The longest entry cut-off the form accepts, in seconds. */
+    private const MOST_CUTOFF = 1800;
+
     /** [what was typed, what it was raised to, the game it was raised for], when the last save raised the cut-off. */
     private ?array $cutoffRaised = null;
 
@@ -594,12 +602,17 @@ class ChallengeController extends Controller
      * up to a figure a person would have typed.
      *
      * @param  array<int, array{sort_order: int, options: array<string, mixed>}>  $games
-     * @return array{0: int, 1: string}
+     * Third, the cut-off that would let a slow player finish too, worked out
+     * the same way from what the game calls roomy.
+     *
+     * @return array{0: int, 1: string, 2: int}
      */
     private function cutoffNeeded(array $games): array
     {
         $needed = 0;
+        $roomy = 0;
         $name = '';
+        $cutoffFor = fn (int $ms): int => (int) (ceil((intdiv($ms + 999, 1000) + 20) / 10) * 10);
 
         foreach (Game::query()->whereIn('id', array_keys($games))->get() as $game) {
             $definition = GameRegistry::has($game->slug) ? GameRegistry::for($game) : null;
@@ -614,7 +627,8 @@ class ChallengeController extends Controller
                 continue;
             }
 
-            $cutoff = (int) (ceil((intdiv($wanted + 999, 1000) + 20) / 10) * 10);
+            $cutoff = $cutoffFor($wanted);
+            $roomy = max($roomy, $cutoffFor($definition->roomyRunMs($games[$game->id]['options'] ?? [])));
 
             if ($cutoff > $needed) {
                 $needed = $cutoff;
@@ -622,7 +636,7 @@ class ChallengeController extends Controller
             }
         }
 
-        return [$needed, $name];
+        return [$needed, $name, $roomy];
     }
 
     /** What to tell whoever saved, when the cut-off was raised for them. */
@@ -635,7 +649,7 @@ class ChallengeController extends Controller
         [$typed, $now, $game] = $this->cutoffRaised;
 
         return sprintf(
-            'The entry cut-off was raised from %d to %d seconds, because %s as it is set up needs runs of up to %s. New runs stop %s before each round ends.',
+            'The entry cut-off was raised from %d to %d seconds, so that a run of %s as it is set up may take up to %s. New runs stop %s before each round ends.',
             $typed,
             $now,
             $game,
