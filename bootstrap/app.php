@@ -2,6 +2,8 @@
 
 use App\Http\Middleware\EnforceInactivityTimeout;
 use App\Http\Middleware\EnforceIpAllowlist;
+use App\Http\Middleware\EnsureGamePlayer;
+use App\Http\Middleware\EnsureGamesEnabled;
 use App\Http\Middleware\EnsurePermission;
 use App\Http\Middleware\EnsureUserCanAccessAdmin;
 use App\Http\Middleware\ObserveSuspiciousInput;
@@ -24,6 +26,14 @@ return Application::configure(basePath: dirname(__DIR__))
             // Admin routes live in their own file to keep the public site
             // routes readable.
             Route::middleware('web')->group(base_path('routes/admin.php'));
+
+            /*
+             | The public side of the Games module. Not wrapped in 'web' here,
+             | because the file decides that route by route: its leaderboard
+             | feed and its result endpoints are deliberately sessionless, and a
+             | group applied from outside could not be taken off them again.
+             */
+            Route::group([], base_path('routes/games.php'));
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
@@ -34,6 +44,15 @@ return Application::configure(basePath: dirname(__DIR__))
             'ip.allowlist' => EnforceIpAllowlist::class,
             'tournament.scope' => ScopeTournamentToHandler::class,
             'event.scope' => ScopeEventToMonitor::class,
+
+            // The Games master switch: 404 on every public games address while
+            // it is off. Never applied to an admin route.
+            'games.enabled' => EnsureGamesEnabled::class,
+
+            // Signed in as a game player. NOT auth:player: a guest turned away
+            // by `auth` is sent to the staff sign-in screen (see the foot of
+            // this closure), and a visitor at a booth must never land there.
+            'player' => EnsureGamePlayer::class,
         ]);
 
         // Soft maintenance mode for the public site. The middleware itself
@@ -58,6 +77,12 @@ return Application::configure(basePath: dirname(__DIR__))
             // hold a CSRF token, and it does not sign the body either, so the
             // secret in the path is what the controller checks instead.
             'sms/infobip/delivery/*',
+
+            // The end of a game run. These routes are outside the web group and
+            // so never meet this check; they are named here as well so that
+            // moving them into it one day cannot quietly turn a finished run
+            // into a "page expired". The run's token is what they are checked by.
+            'games/attempts/*',
         ]);
 
         // The admin area is the only authenticated part of the site, so guests

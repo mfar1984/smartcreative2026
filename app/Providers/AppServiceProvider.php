@@ -43,6 +43,24 @@ class AppServiceProvider extends ServiceProvider
 
     private const PUBLIC_CART_PER_NETWORK_PER_MINUTE = 300;
 
+    // The games sign-in and joining forms. One person goes through four of them in
+    // a minute when it all works (address, code, name, join) and more when a code
+    // is mistyped, so a phone gets twenty. The ceiling for the network is high
+    // because the network IS the booth queue: a hundred people joining in the
+    // minute a round opens are all behind the venue's one address. What actually
+    // protects the codes is in PlayerLoginCodes: five tries per code, one code a
+    // minute per address. These only stop a script hammering the forms.
+    private const GAMES_PER_DEVICE_PER_MINUTE = 20;
+
+    private const GAMES_PER_NETWORK_PER_MINUTE = 600;
+
+    // The end of a run. Twelve a minute for one run is a result and its retries
+    // with room to spare. The network's ceiling is the whole venue finishing
+    // and giving up runs at once, several times over.
+    private const GAMES_RESULT_PER_RUN_PER_MINUTE = 12;
+
+    private const GAMES_RESULT_PER_NETWORK_PER_MINUTE = 1200;
+
     /**
      * Register any application services.
      */
@@ -174,6 +192,34 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perMinute(self::PUBLIC_CART_PER_DEVICE_PER_MINUTE)
                     ->by('device:' . $request->session()->getId()),
                 Limit::perMinute(self::PUBLIC_CART_PER_NETWORK_PER_MINUTE)
+                    ->by('network:' . $request->ip()),
+            ];
+        });
+
+        // Signing in to play, choosing a name, joining a challenge. Counters of
+        // its own for the same reason the basket has them: a busy booth must not
+        // use up the ceiling registration and checkout depend on, nor they its.
+        RateLimiter::for('games-form', function (Request $request) {
+            return [
+                Limit::perMinute(self::GAMES_PER_DEVICE_PER_MINUTE)
+                    ->by('device:' . $request->session()->getId()),
+                Limit::perMinute(self::GAMES_PER_NETWORK_PER_MINUTE)
+                    ->by('network:' . $request->ip()),
+            ];
+        });
+
+        /*
+         | The end of a game run: its result, or the word that it was given up.
+         | These arrive without a session, so there is no device to count by.
+         | The run's own token is counted instead: a run reports once, perhaps
+         | twice if the first answer was lost on the way back, never a dozen
+         | times. Hashed, so the token itself is not left sitting in the cache.
+         */
+        RateLimiter::for('games-result', function (Request $request) {
+            return [
+                Limit::perMinute(self::GAMES_RESULT_PER_RUN_PER_MINUTE)
+                    ->by('run:' . hash('sha256', (string) $request->route('token'))),
+                Limit::perMinute(self::GAMES_RESULT_PER_NETWORK_PER_MINUTE)
                     ->by('network:' . $request->ip()),
             ];
         });

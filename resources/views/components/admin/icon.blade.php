@@ -199,6 +199,13 @@
         {{-- For buttons that create something. The send glyph was standing in for
              this, and at 16px its upward paper aeroplane reads as a warning
              triangle, which is the opposite of what a New button should suggest. --}}
+        {{-- The Games group. Drawn here because nothing already in the set says
+             "a game you play": the trophy is Tournament's, and stays theirs. --}}
+        @case('gamepad')
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h10a5 5 0 015 5v1.5a3.5 3.5 0 01-6.3 2.1L14.5 14h-5l-1.2 1.6A3.5 3.5 0 012 13.5V12a5 5 0 015-5z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6.5 10.5h3M8 9v3m7.5-.25h.01m1.99-2h.01"/>
+            @break
+
         @case('plus')
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v14m-7-7h14"/>
             @break

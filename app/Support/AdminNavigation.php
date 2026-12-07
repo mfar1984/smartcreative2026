@@ -222,6 +222,66 @@ class AdminNavigation
                     ],
 
                     /*
+                    | Games sits directly after Tournament because both are things
+                    | that happen on the day, and it is its own group because it is
+                    | not a tournament: no entries, no fixtures, no referee. Somebody
+                    | walking past a booth plays a browser game against the clock,
+                    | and this group is everything staff need to run that.
+                    |
+                    | Six children in the order the work happens: set a challenge
+                    | up, watch the board, hand out the prizes, look somebody up.
+                    | The two that are configuration sit last.
+                    |
+                    | More games arrive as rows in Catalogue, not as items here.
+                    */
+                    [
+                        'kind' => 'group',
+                        'key' => 'games',
+                        'label' => 'Games',
+                        'icon' => 'gamepad',
+                        'children' => [
+                            [
+                                'label' => 'Challenges',
+                                'route' => 'admin.games.challenges.index',
+                                // Wildcard so create, edit and one challenge's own
+                                // page keep this item lit.
+                                'active' => 'admin.games.challenges.*',
+                                'permission' => 'games.challenges.view',
+                            ],
+                            [
+                                'label' => 'Leaderboard',
+                                'route' => 'admin.games.leaderboard.index',
+                                'active' => ['admin.games.leaderboard.*', 'admin.games.results.*'],
+                                'permission' => 'games.leaderboard.view',
+                            ],
+                            [
+                                'label' => 'Winners',
+                                'route' => 'admin.games.winners.index',
+                                'active' => 'admin.games.winners.*',
+                                'permission' => 'games.winners.view',
+                            ],
+                            [
+                                'label' => 'Players',
+                                'route' => 'admin.games.players.index',
+                                'active' => 'admin.games.players.*',
+                                'permission' => 'games.players.view',
+                            ],
+                            [
+                                'label' => 'Catalogue',
+                                'route' => 'admin.games.catalogue.index',
+                                'active' => 'admin.games.catalogue.*',
+                                'permission' => 'games.catalogue.view',
+                            ],
+                            [
+                                'label' => 'Settings',
+                                'route' => 'admin.games.settings.index',
+                                'active' => 'admin.games.settings.*',
+                                'permission' => 'games.settings.view',
+                            ],
+                        ],
+                    ],
+
+                    /*
                     | Payments reads the same registrations the Event group does,
                     | from the money end. Its own group rather than another Event
                     | child, because the person reconciling a bank statement is not

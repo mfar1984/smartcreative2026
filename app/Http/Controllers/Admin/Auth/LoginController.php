@@ -122,6 +122,13 @@ class LoginController extends Controller
             $user->isHandler() => route('admin.tournaments.index'),
             $user->isSponsor() => route('admin.sponsorship.index'),
             $user->isMonitor() => route('admin.event.participants'),
+
+            // Booth staff (the Game Marshal role) hold no dashboard.view, so the
+            // dashboard would answer 403. Asked by permission rather than by role,
+            // so a role somebody builds by hand for the same job lands the same way.
+            ! $user->hasPermission('dashboard.view') && $user->hasPermission('games.challenges.view')
+                => route('admin.games.challenges.index'),
+
             default => route('admin.dashboard'),
         };
 

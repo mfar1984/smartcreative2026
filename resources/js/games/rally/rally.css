@@ -1,0 +1,569 @@
+/*
+ | The game's own stylesheet. Everything is under .rl-root and prefixed rl-, so
+ | it neither leans on nor leaks into the rest of the site.
+ |
+ | Layout differences between a phone held upright and one held sideways are all
+ | here, keyed on [data-orient], which layout.js sets from the shape of the box.
+ */
+
+.rl-root {
+    --rl-ink: #0b1220;
+    --rl-blue: #1e3a8a;
+    --rl-amber: #f5a524;
+    --rl-up: #4ade80;
+    --rl-down: #fb7185;
+    --rl-pad: clamp(64px, 21vmin, 108px);
+    --rl-edge: 14px;
+
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--rl-ink);
+    color: #fff;
+    font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-size: 16px;
+    line-height: 1.3;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+}
+
+.rl-root *,
+.rl-root *::before,
+.rl-root *::after {
+    box-sizing: border-box;
+}
+
+/* Several of these set display, which would otherwise beat the attribute. */
+.rl-root [hidden] {
+    display: none !important;
+}
+
+/* Drawn small and stretched: the blocky look is the point, so no smoothing. */
+.rl-canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.rl-sorry {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    padding: 2rem;
+    text-align: center;
+}
+
+/* ── Heads-up display ─────────────────────────────────────────────────────── */
+
+.rl-hud {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    padding:
+        max(var(--rl-edge), env(safe-area-inset-top))
+        max(var(--rl-edge), env(safe-area-inset-right))
+        max(var(--rl-edge), env(safe-area-inset-bottom))
+        max(var(--rl-edge), env(safe-area-inset-left));
+}
+
+.rl-top {
+    position: absolute;
+    top: max(var(--rl-edge), env(safe-area-inset-top));
+    left: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    transform: translateX(-50%);
+}
+
+.rl-clock {
+    padding: 2px 14px 3px;
+    border-radius: 6px;
+    background: rgb(11 18 32 / 0.72);
+    font-size: clamp(1.5rem, 7vmin, 2.4rem);
+    font-style: italic;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.01em;
+}
+
+.rl-sectors {
+    display: flex;
+    gap: 4px;
+}
+
+.rl-sector {
+    min-width: clamp(44px, 13vmin, 64px);
+    height: 20px;
+    padding: 0 4px;
+    border-radius: 3px;
+    background: rgb(11 18 32 / 0.5);
+    font-size: 0.68rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 20px;
+    text-align: center;
+    transform: skewX(-12deg);
+}
+
+.rl-sector.is-set {
+    background: var(--rl-blue);
+}
+
+.rl-sector.is-up {
+    background: var(--rl-up);
+    color: var(--rl-ink);
+}
+
+.rl-sector.is-down {
+    background: var(--rl-down);
+    color: var(--rl-ink);
+}
+
+.rl-speed {
+    position: absolute;
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    padding: 2px 12px 4px;
+    border-radius: 6px;
+    background: rgb(11 18 32 / 0.72);
+    font-style: italic;
+}
+
+.rl-speed b {
+    min-width: 2.2ch;
+    font-size: clamp(1.6rem, 8vmin, 2.6rem);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.rl-speed span {
+    color: var(--rl-amber);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+/* Sideways there is room beside the clock; upright it goes under it. */
+[data-orient='landscape'] .rl-speed {
+    top: max(var(--rl-edge), env(safe-area-inset-top));
+    right: max(var(--rl-edge), env(safe-area-inset-right));
+}
+
+[data-orient='portrait'] .rl-speed {
+    top: calc(max(var(--rl-edge), env(safe-area-inset-top)) + clamp(4.4rem, 17vmin, 5.6rem));
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.rl-banner {
+    position: absolute;
+    top: 30%;
+    left: 50%;
+    padding: 4px 22px 6px;
+    background: var(--rl-amber);
+    color: var(--rl-ink);
+    font-size: clamp(1.4rem, 8vmin, 2.6rem);
+    font-style: italic;
+    font-weight: 900;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transform: translateX(-50%) skewX(-10deg);
+}
+
+.rl-lights {
+    position: absolute;
+    top: 30%;
+    left: 50%;
+    display: flex;
+    gap: 14px;
+    padding: 14px 18px;
+    border-radius: 14px;
+    background: rgb(11 18 32 / 0.85);
+    transform: translateX(-50%);
+}
+
+.rl-lights i {
+    width: clamp(34px, 11vmin, 54px);
+    height: clamp(34px, 11vmin, 54px);
+    border-radius: 50%;
+    background: #1b2437;
+    box-shadow: inset 0 0 0 3px rgb(255 255 255 / 0.08);
+}
+
+.rl-lights i.is-lit {
+    background: var(--rl-amber);
+    box-shadow: 0 0 22px rgb(245 165 36 / 0.8);
+}
+
+/* Frame rate and drawing size, always visible: it is what the phone test is for. */
+.rl-debug {
+    position: absolute;
+    top: max(4px, env(safe-area-inset-top));
+    left: max(6px, env(safe-area-inset-left));
+    color: rgb(255 255 255 / 0.75);
+    font-family: ui-monospace, 'SF Mono', Consolas, monospace;
+    font-size: 10px;
+    text-shadow: 0 1px 2px rgb(0 0 0 / 0.8);
+}
+
+[data-orient='portrait'] .rl-debug {
+    top: auto;
+    bottom: calc(max(var(--rl-edge), env(safe-area-inset-bottom)) + var(--rl-pad) + 10px);
+    left: 50%;
+    white-space: nowrap;
+    transform: translateX(-50%);
+}
+
+.rl-full {
+    position: absolute;
+    top: calc(max(var(--rl-edge), env(safe-area-inset-top)) + 8px);
+    left: max(var(--rl-edge), env(safe-area-inset-left));
+    z-index: 4;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: rgb(11 18 32 / 0.6);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.rl-full svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.rl-full:focus-visible {
+    outline: 3px solid var(--rl-amber);
+    outline-offset: 2px;
+}
+
+/* Sound on and off: beside the full-screen button, or in its place where there is none. */
+.rl-sound {
+    left: max(var(--rl-edge), env(safe-area-inset-left));
+}
+
+.rl-full ~ .rl-sound {
+    left: calc(max(var(--rl-edge), env(safe-area-inset-left)) + 46px);
+}
+
+/* Upright, the sector strip starts just right of the first button: stack them instead. */
+[data-orient='portrait'] .rl-full ~ .rl-sound {
+    top: calc(max(var(--rl-edge), env(safe-area-inset-top)) + 54px);
+    left: max(var(--rl-edge), env(safe-area-inset-left));
+}
+
+.rl-sound .rl-off {
+    display: none;
+}
+
+.rl-sound.is-muted .rl-on {
+    display: none;
+}
+
+.rl-sound.is-muted .rl-off {
+    display: inline;
+}
+
+/* ── Start and finish panel ───────────────────────────────────────────────── */
+
+.rl-panel {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 3;
+    width: min(22rem, calc(100% - 2rem));
+    max-height: calc(100% - 1.5rem);
+    overflow: auto;
+    padding: 1.1rem 1.25rem 1.2rem;
+    border-top: 4px solid var(--rl-amber);
+    border-radius: 10px;
+    background: rgb(11 18 32 / 0.92);
+    box-shadow: 0 18px 50px rgb(0 0 0 / 0.45);
+    pointer-events: auto;
+    transform: translate(-50%, -50%);
+}
+
+.rl-eyebrow {
+    margin: 0 0 2px;
+    color: var(--rl-amber);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.rl-title {
+    margin: 0 0 0.7rem;
+    font-size: clamp(1.5rem, 7vmin, 2.1rem);
+    font-style: italic;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+}
+
+.rl-note {
+    margin: 0 0 0.7rem;
+    color: rgb(255 255 255 / 0.86);
+    font-size: 0.9rem;
+    line-height: 1.45;
+}
+
+.rl-note:empty {
+    display: none;
+}
+
+.rl-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.32rem 0;
+    border-top: 1px solid rgb(255 255 255 / 0.1);
+    font-size: 0.9rem;
+}
+
+.rl-row span {
+    color: rgb(255 255 255 / 0.66);
+}
+
+.rl-row b {
+    font-variant-numeric: tabular-nums;
+}
+
+.rl-row.is-up b {
+    color: var(--rl-up);
+}
+
+.rl-row.is-down b {
+    color: var(--rl-down);
+}
+
+.rl-choice {
+    align-items: center;
+}
+
+.rl-choice select {
+    max-width: 60%;
+    padding: 0.2rem 0.4rem;
+    border: 1px solid rgb(255 255 255 / 0.25);
+    border-radius: 6px;
+    background: rgb(255 255 255 / 0.08);
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+}
+
+.rl-choice select option {
+    color: #0b1220;
+}
+
+.rl-go {
+    display: block;
+    width: 100%;
+    margin-top: 0.9rem;
+    padding: 0.8rem 1rem;
+    border: 0;
+    border-radius: 8px;
+    background: var(--rl-amber);
+    color: var(--rl-ink);
+    font: inherit;
+    font-size: 1.05rem;
+    font-style: italic;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.rl-go:hover {
+    filter: brightness(1.08);
+}
+
+.rl-go:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+}
+
+.rl-hint {
+    margin: 0.7rem 0 0;
+    color: rgb(255 255 255 / 0.6);
+    font-size: 0.78rem;
+}
+
+.rl-hint:empty {
+    display: none;
+}
+
+/* display: block above would otherwise beat the hidden attribute. */
+.rl-go[hidden],
+.rl-leave[hidden] {
+    display: none;
+}
+
+.rl-leave {
+    display: block;
+    margin-top: 0.8rem;
+    color: rgb(255 255 255 / 0.78);
+    font-size: 0.85rem;
+    text-align: center;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.rl-leave:hover,
+.rl-leave:focus-visible {
+    color: #fff;
+}
+
+/* A phone on its side is short: put the facts beside the title, not under it. */
+@media (max-height: 430px) {
+    [data-orient='landscape'] .rl-panel {
+        width: min(34rem, calc(100% - 2rem));
+        padding: 0.8rem 1.1rem 0.9rem;
+    }
+
+    [data-orient='landscape'] .rl-title {
+        margin-bottom: 0.4rem;
+        font-size: 1.5rem;
+    }
+
+    [data-orient='landscape'] .rl-body {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        column-gap: 1.5rem;
+    }
+
+    [data-orient='landscape'] .rl-go {
+        margin-top: 0.6rem;
+        padding: 0.6rem 1rem;
+    }
+
+    [data-orient='landscape'] .rl-hint {
+        margin-top: 0.45rem;
+    }
+}
+
+/* ── Touch controls ───────────────────────────────────────────────────────── */
+
+.rl-touch {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+}
+
+.rl-pad {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: var(--rl-pad);
+    height: var(--rl-pad);
+    padding: 0;
+    border: 2px solid rgb(255 255 255 / 0.55);
+    border-radius: 22%;
+    background: rgb(11 18 32 / 0.42);
+    color: #fff;
+    font: inherit;
+    font-size: calc(var(--rl-pad) * 0.36);
+    font-weight: 900;
+    pointer-events: auto;
+    touch-action: none;
+}
+
+.rl-pad.is-down {
+    border-color: var(--rl-amber);
+    background: rgb(245 165 36 / 0.85);
+    color: var(--rl-ink);
+}
+
+.rl-pad-brake,
+.rl-pad-handbrake {
+    font-size: calc(var(--rl-pad) * 0.17);
+    font-style: italic;
+    letter-spacing: 0.06em;
+}
+
+.rl-pad-brake {
+    border-color: rgb(251 113 133 / 0.8);
+}
+
+/*
+ | Upright: a thumb in each bottom corner steers. The brake and the handbrake sit
+ | side by side between them, each next to the thumb that will reach for it.
+ */
+[data-orient='portrait'] .rl-touch {
+    --rl-mid: min(var(--rl-pad), calc((100vw - var(--rl-pad) * 2 - var(--rl-edge) * 2 - 28px) / 2));
+}
+
+[data-orient='portrait'] .rl-pad-left {
+    bottom: max(var(--rl-edge), env(safe-area-inset-bottom));
+    left: max(var(--rl-edge), env(safe-area-inset-left));
+}
+
+[data-orient='portrait'] .rl-pad-right {
+    right: max(var(--rl-edge), env(safe-area-inset-right));
+    bottom: max(var(--rl-edge), env(safe-area-inset-bottom));
+}
+
+[data-orient='portrait'] .rl-pad-brake {
+    right: calc(50% + 4px);
+    bottom: max(var(--rl-edge), env(safe-area-inset-bottom));
+    width: var(--rl-mid);
+}
+
+[data-orient='portrait'] .rl-pad-handbrake {
+    bottom: max(var(--rl-edge), env(safe-area-inset-bottom));
+    left: calc(50% + 4px);
+    width: var(--rl-mid);
+}
+
+/*
+ | Sideways: the left thumb steers, the right thumb stops. Both steering buttons
+ | are under one thumb so the other is free for the brake at the same moment.
+ */
+[data-orient='landscape'] .rl-pad-left {
+    bottom: max(var(--rl-edge), env(safe-area-inset-bottom));
+    left: max(var(--rl-edge), env(safe-area-inset-left));
+}
+
+[data-orient='landscape'] .rl-pad-right {
+    bottom: max(var(--rl-edge), env(safe-area-inset-bottom));
+    left: calc(max(var(--rl-edge), env(safe-area-inset-left)) + var(--rl-pad) + 10px);
+}
+
+[data-orient='landscape'] .rl-pad-brake {
+    right: max(var(--rl-edge), env(safe-area-inset-right));
+    bottom: max(var(--rl-edge), env(safe-area-inset-bottom));
+}
+
+[data-orient='landscape'] .rl-pad-handbrake {
+    right: calc(max(var(--rl-edge), env(safe-area-inset-right)) + var(--rl-pad) + 10px);
+    bottom: max(var(--rl-edge), env(safe-area-inset-bottom));
+    width: calc(var(--rl-pad) * 0.8);
+    height: calc(var(--rl-pad) * 0.8);
+}

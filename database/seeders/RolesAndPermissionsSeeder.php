@@ -195,6 +195,59 @@ class RolesAndPermissionsSeeder extends Seeder
         ],
 
         /*
+        | Browser games played at an event: challenges, rounds, leaderboards and
+        | prizes. Nothing here touches a tournament.
+        |
+        | Split by consequence, the way the other modules are, and each of the odd
+        | ones out is separate for a reason somebody would otherwise have to guess:
+        |
+        |   run      opening, pausing and closing change what the public sees.
+        |            Editing a draft does not.
+        |   void     changes who wins a prize.
+        |   confirm  makes a winner official.
+        |   claim    the one thing booth staff need to write.
+        |   export   carries every player's e-mail address out in one file, which
+        |            is a different matter from reading the list on screen.
+        |   pass     lets somebody in without their e-mail being verified.
+        */
+        'Games' => [
+            'Challenges' => [
+                'view' => ['games.challenges.view', 'View challenges'],
+                'create' => ['games.challenges.create', 'Create a challenge'],
+                'update' => ['games.challenges.update', 'Edit a challenge'],
+                'delete' => ['games.challenges.delete', 'Delete a challenge'],
+                'run' => ['games.challenges.run', 'Open, pause, extend and close a challenge'],
+            ],
+            'Leaderboard' => [
+                'view' => ['games.leaderboard.view', 'View leaderboards'],
+                'export' => ['games.leaderboard.export', 'Export leaderboards'],
+            ],
+            'Results' => [
+                'update' => ['games.results.void', 'Void or restore a result'],
+            ],
+            'Winners' => [
+                'view' => ['games.winners.view', 'View winners'],
+                'confirm' => ['games.winners.confirm', 'Confirm or withdraw a winner'],
+                'claim' => ['games.winners.claim', 'Mark a prize as claimed'],
+            ],
+            'Players' => [
+                'view' => ['games.players.view', 'View players'],
+                'update' => ['games.players.update', 'Edit a player'],
+                'ban' => ['games.players.ban', 'Ban or anonymise a player'],
+                'export' => ['games.players.export', 'Export players and their e-mail addresses'],
+                'pass' => ['games.players.pass', 'Issue a booth pass'],
+            ],
+            'Catalogue' => [
+                'view' => ['games.catalogue.view', 'View the game catalogue and test drive a game'],
+                'update' => ['games.catalogue.update', 'Edit the game catalogue'],
+            ],
+            'Game Settings' => [
+                'view' => ['games.settings.view', 'View game settings'],
+                'update' => ['games.settings.update', 'Update game settings'],
+            ],
+        ],
+
+        /*
         | Split the same way and for the same reason. Somebody reconciling a bank
         | statement needs Settlements; they have no business reading every
         | participant's telephone number on the Unpaid list.
@@ -589,6 +642,27 @@ class RolesAndPermissionsSeeder extends Seeder
                 'tournaments.settings.view',
                 'tournaments.settings.update',
 
+                'games.challenges.view',
+                'games.challenges.create',
+                'games.challenges.update',
+                'games.challenges.delete',
+                'games.challenges.run',
+                'games.leaderboard.view',
+                'games.leaderboard.export',
+                'games.results.void',
+                'games.winners.view',
+                'games.winners.confirm',
+                'games.winners.claim',
+                'games.players.view',
+                'games.players.update',
+                'games.players.ban',
+                'games.players.export',
+                'games.players.pass',
+                'games.catalogue.view',
+                'games.catalogue.update',
+                'games.settings.view',
+                'games.settings.update',
+
                 'shop.products.view',
                 'shop.products.create',
                 'shop.products.update',
@@ -652,6 +726,34 @@ class RolesAndPermissionsSeeder extends Seeder
                 'tournaments.matches.view',
                 'tournaments.matches.score',
                 'tournaments.standings.view',
+            ],
+        ],
+
+        /*
+        | Staff at the games booth. Can see who is playing and who has won, tick a
+        | prize as handed over, and let somebody in whose sign-in e-mail has not
+        | arrived. Seven permissions, and one of them is the door.
+        |
+        | Cannot create, edit, open or close a challenge, cannot void a result,
+        | cannot confirm a winner, cannot export anything and cannot reach the
+        | catalogue or the settings. Their sidebar shows four Games items rather
+        | than six, because the navigation hides exactly what they cannot reach.
+        |
+        | No dashboard.view: the dashboard totals every payment in the system,
+        | which is not what somebody minding a booth for an afternoon needs.
+        */
+        'game-marshal' => [
+            'name' => 'Game Marshal',
+            'description' => 'Runs the games booth: reads the boards, marks prizes as claimed, issues booth passes.',
+            'is_protected' => false,
+            'permissions' => [
+                'admin.access',
+                'games.challenges.view',
+                'games.leaderboard.view',
+                'games.winners.view',
+                'games.winners.claim',
+                'games.players.view',
+                'games.players.pass',
             ],
         ],
 
@@ -803,6 +905,14 @@ class RolesAndPermissionsSeeder extends Seeder
                 'tournaments.halloffame.view',
                 'tournaments.settings.view',
 
+                // Can read the challenges and the boards, cannot run or change any.
+                // Not games.players.view: that screen is a list of e-mail addresses.
+                'games.challenges.view',
+                'games.leaderboard.view',
+                'games.winners.view',
+                'games.catalogue.view',
+                'games.settings.view',
+
                 /*
                 | Can read the catalogue, cannot price anything, publish anything or
                 | open the shop.
@@ -841,7 +951,40 @@ class RolesAndPermissionsSeeder extends Seeder
      * @var array<string, array<int, string>>
      */
     private const BACKFILL = [
-        'administrator' => ['shop.orders.notify', 'logs.security.view'],
+        'administrator' => [
+            'shop.orders.notify',
+            'logs.security.view',
+
+            /*
+            | The Games module. Without these an administrator role that predates
+            | the module cannot see the Games group at all, and since Super Admin
+            | reaches it regardless, nobody would be told why.
+            |
+            | Viewer is deliberately not backfilled. On a site already running, what
+            | a read-only role may look at is somebody's decision, and a module
+            | appearing in its sidebar after a deployment would be making it for them.
+            */
+            'games.challenges.view',
+            'games.challenges.create',
+            'games.challenges.update',
+            'games.challenges.delete',
+            'games.challenges.run',
+            'games.leaderboard.view',
+            'games.leaderboard.export',
+            'games.results.void',
+            'games.winners.view',
+            'games.winners.confirm',
+            'games.winners.claim',
+            'games.players.view',
+            'games.players.update',
+            'games.players.ban',
+            'games.players.export',
+            'games.players.pass',
+            'games.catalogue.view',
+            'games.catalogue.update',
+            'games.settings.view',
+            'games.settings.update',
+        ],
     ];
 
     /**

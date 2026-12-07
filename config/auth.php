@@ -40,6 +40,21 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        /*
+        | People playing a game. A guard of its own so that a player's session
+        | is never a staff session, whatever else goes wrong: nothing behind
+        | `auth` or `admin` asks this guard.
+        |
+        | `remember` is in minutes. Thirty days, so somebody who comes back for
+        | the next round, or the next day of the event, is still signed in on
+        | the same phone and does not wait for another code.
+        */
+        'player' => [
+            'driver' => 'session',
+            'provider' => 'game_players',
+            'remember' => 60 * 24 * 30,
+        ],
     ],
 
     /*
@@ -63,6 +78,11 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', App\Models\User::class),
+        ],
+
+        'game_players' => [
+            'driver' => 'eloquent',
+            'model' => App\Models\GamePlayer::class,
         ],
 
         // 'users' => [

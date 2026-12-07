@@ -2,8 +2,9 @@
 
 @section('document')
     <p class="mb-4">
-        This site sets two cookies. Both are ours, both are necessary for it to work, and
-        neither is used for advertising or to build a profile of you.
+        This site sets two cookies, and a third only if you sign in to play one of our games.
+        All three are ours, all are necessary for what you are doing, and none is used for
+        advertising or to build a profile of you.
     </p>
 
     <p class="mb-4">
@@ -12,7 +13,7 @@
         today, and this page will change if that ever changes.
     </p>
 
-    <h2 class="text-xl font-bold text-gray-900 mt-10 mb-4">The two cookies</h2>
+    <h2 class="text-xl font-bold text-gray-900 mt-10 mb-4">The cookies</h2>
 
     <div class="overflow-x-auto mb-4">
         <table class="w-full text-base border border-gray-200">
@@ -46,20 +47,40 @@
                     </td>
                     <td class="px-4 py-3 align-top">2 hours</td>
                 </tr>
+                <tr>
+                    <td class="px-4 py-3 border-t border-gray-200 align-top">
+                        <code class="text-sm text-gray-900">remember_player_…</code>
+                    </td>
+                    <td class="px-4 py-3 border-t border-gray-200 align-top">
+                        Set only when you sign in to play a game. Keeps you signed in, so that
+                        coming back to the booth later in the event does not mean waiting for
+                        another sign‑in code. Signing out removes it.
+                    </td>
+                    <td class="px-4 py-3 border-t border-gray-200 align-top">30 days</td>
+                </tr>
             </tbody>
         </table>
     </div>
 
     <p class="mb-4">
-        Both are set only for this domain, so no other website can read them. Both are marked
-        <code class="text-sm">SameSite=Lax</code>, which stops them being sent when another
-        site links into ours in the background. The session cookie is additionally marked
-        <code class="text-sm">HttpOnly</code>, so scripts running in the page cannot read it.
+        The games also keep two small notes in your browser's own storage, which is not a
+        cookie and is never sent to us: whether you turned the game's sound off, and, for the
+        length of one tab, which run you are in the middle of, so that reloading the page
+        does not lose it.
     </p>
 
     <p class="mb-4">
-        Neither contains your name, your email address or anything else about you. The session
-        cookie holds a random identifier; the data it points at stays on our server.
+        All are set only for this domain, so no other website can read them. All are marked
+        <code class="text-sm">SameSite=Lax</code>, which stops them being sent when another
+        site links into ours in the background. The session cookie and the games cookie are
+        additionally marked <code class="text-sm">HttpOnly</code>, so scripts running in the page
+        cannot read them.
+    </p>
+
+    <p class="mb-4">
+        None contains your name, your email address or anything else about you. The session
+        cookie holds a random identifier; the games cookie holds a player number and a random
+        token. What they point at stays on our server.
     </p>
 
     <h2 class="text-xl font-bold text-gray-900 mt-10 mb-4">Why there is no cookie banner</h2>

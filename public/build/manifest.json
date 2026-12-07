@@ -1,12 +1,88 @@
 {
+  "_clock-DYFpKKfD.js": {
+    "file": "assets/clock-DYFpKKfD.js",
+    "name": "clock"
+  },
   "resources/css/app.css": {
-    "file": "assets/app-ClTC2dHx.css",
+    "file": "assets/app-HWva5M7z.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
     "names": [
       "app.css"
     ]
+  },
+  "resources/games/rally/stages/s01.json": {
+    "file": "assets/s01-Djm_ywEg.js",
+    "name": "s01",
+    "src": "resources/games/rally/stages/s01.json",
+    "isDynamicEntry": true
+  },
+  "resources/games/rally/stages/s02.json": {
+    "file": "assets/s02-DlahrK2k.js",
+    "name": "s02",
+    "src": "resources/games/rally/stages/s02.json",
+    "isDynamicEntry": true
+  },
+  "resources/games/rally/stages/s03.json": {
+    "file": "assets/s03-D2VmK-zD.js",
+    "name": "s03",
+    "src": "resources/games/rally/stages/s03.json",
+    "isDynamicEntry": true
+  },
+  "resources/games/rally/stages/s04.json": {
+    "file": "assets/s04-4X4bYCFR.js",
+    "name": "s04",
+    "src": "resources/games/rally/stages/s04.json",
+    "isDynamicEntry": true
+  },
+  "resources/games/rally/stages/s05.json": {
+    "file": "assets/s05-BCKrbzLV.js",
+    "name": "s05",
+    "src": "resources/games/rally/stages/s05.json",
+    "isDynamicEntry": true
+  },
+  "resources/games/rally/stages/s06.json": {
+    "file": "assets/s06-BT9D7SNa.js",
+    "name": "s06",
+    "src": "resources/games/rally/stages/s06.json",
+    "isDynamicEntry": true
+  },
+  "resources/games/rally/stages/s07.json": {
+    "file": "assets/s07-lnZFr6V6.js",
+    "name": "s07",
+    "src": "resources/games/rally/stages/s07.json",
+    "isDynamicEntry": true
+  },
+  "resources/games/rally/stages/s08.json": {
+    "file": "assets/s08-VFgaR3AI.js",
+    "name": "s08",
+    "src": "resources/games/rally/stages/s08.json",
+    "isDynamicEntry": true
+  },
+  "resources/games/rally/stages/s09.json": {
+    "file": "assets/s09-Dzj5b2Ix.js",
+    "name": "s09",
+    "src": "resources/games/rally/stages/s09.json",
+    "isDynamicEntry": true
+  },
+  "resources/games/rally/stages/s10.json": {
+    "file": "assets/s10-BronNm_4.js",
+    "name": "s10",
+    "src": "resources/games/rally/stages/s10.json",
+    "isDynamicEntry": true
+  },
+  "resources/games/rally/stages/s11.json": {
+    "file": "assets/s11-H-vzdacI.js",
+    "name": "s11",
+    "src": "resources/games/rally/stages/s11.json",
+    "isDynamicEntry": true
+  },
+  "resources/games/rally/stages/s12.json": {
+    "file": "assets/s12-Clc23v_G.js",
+    "name": "s12",
+    "src": "resources/games/rally/stages/s12.json",
+    "isDynamicEntry": true
   },
   "resources/js/app.js": {
     "file": "assets/app--FBZ8Kmu.js",
@@ -15,6 +91,47 @@
     "isEntry": true,
     "css": [
       "assets/app-CQ7DNbul.css"
+    ]
+  },
+  "resources/js/games/board/main.js": {
+    "file": "assets/main-D-7yHBNZ.js",
+    "name": "main",
+    "src": "resources/js/games/board/main.js",
+    "isEntry": true,
+    "imports": [
+      "_clock-DYFpKKfD.js"
+    ]
+  },
+  "resources/js/games/board/qr.js": {
+    "file": "assets/qr-BPtwH0fp.js",
+    "name": "qr",
+    "src": "resources/js/games/board/qr.js",
+    "isEntry": true
+  },
+  "resources/js/games/rally/main.js": {
+    "file": "assets/main-P2ocLZmj.js",
+    "name": "main",
+    "src": "resources/js/games/rally/main.js",
+    "isEntry": true,
+    "imports": [
+      "_clock-DYFpKKfD.js"
+    ],
+    "dynamicImports": [
+      "resources/games/rally/stages/s01.json",
+      "resources/games/rally/stages/s02.json",
+      "resources/games/rally/stages/s03.json",
+      "resources/games/rally/stages/s04.json",
+      "resources/games/rally/stages/s05.json",
+      "resources/games/rally/stages/s06.json",
+      "resources/games/rally/stages/s07.json",
+      "resources/games/rally/stages/s08.json",
+      "resources/games/rally/stages/s09.json",
+      "resources/games/rally/stages/s10.json",
+      "resources/games/rally/stages/s11.json",
+      "resources/games/rally/stages/s12.json"
+    ],
+    "css": [
+      "assets/main-Cp-eiR8o.css"
     ]
   }
 }

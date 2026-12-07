@@ -20,7 +20,7 @@ class LegalController extends Controller
      * Shown on every policy page. Kept as a constant rather than today's date so
      * the pages do not silently claim to have been reviewed this morning.
      */
-    private const EFFECTIVE_FROM = '26 August 2026';
+    private const EFFECTIVE_FROM = '7 December 2026';
 
     public function privacy()
     {

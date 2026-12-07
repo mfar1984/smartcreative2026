@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
             RolesAndPermissionsSeeder::class,
             AdminUserSeeder::class,
             EventSeeder::class,
+            GameCatalogueSeeder::class,
         ]);
     }
 }

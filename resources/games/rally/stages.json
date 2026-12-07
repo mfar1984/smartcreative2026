@@ -1,0 +1,90 @@
+{
+  "top_speed_mps": 50,
+  "step_m": 5,
+  "stages": [
+    {
+      "id": "s01",
+      "name": "Rabung Angin",
+      "surface": "tarmac",
+      "length_m": 2250,
+      "par_ms": 82900
+    },
+    {
+      "id": "s02",
+      "name": "Lembah Kabus",
+      "surface": "gravel",
+      "length_m": 1400,
+      "par_ms": 82400
+    },
+    {
+      "id": "s03",
+      "name": "Bukit Tembaga",
+      "surface": "tarmac",
+      "length_m": 2150,
+      "par_ms": 77500
+    },
+    {
+      "id": "s04",
+      "name": "Jeram Batu",
+      "surface": "gravel",
+      "length_m": 1350,
+      "par_ms": 78300
+    },
+    {
+      "id": "s05",
+      "name": "Tanjung Senja",
+      "surface": "tarmac",
+      "length_m": 1800,
+      "par_ms": 81800
+    },
+    {
+      "id": "s06",
+      "name": "Padang Ilalang",
+      "surface": "gravel",
+      "length_m": 1850,
+      "par_ms": 76300
+    },
+    {
+      "id": "s07",
+      "name": "Puncak Seroja",
+      "surface": "tarmac",
+      "length_m": 1650,
+      "par_ms": 78500
+    },
+    {
+      "id": "s08",
+      "name": "Hutan Meranti",
+      "surface": "gravel",
+      "length_m": 1450,
+      "par_ms": 80800
+    },
+    {
+      "id": "s09",
+      "name": "Teluk Bayu",
+      "surface": "tarmac",
+      "length_m": 2200,
+      "par_ms": 77700
+    },
+    {
+      "id": "s10",
+      "name": "Lurah Pasir",
+      "surface": "gravel",
+      "length_m": 1400,
+      "par_ms": 77700
+    },
+    {
+      "id": "s11",
+      "name": "Gunung Lintang",
+      "surface": "tarmac",
+      "length_m": 1800,
+      "par_ms": 80600
+    },
+    {
+      "id": "s12",
+      "name": "Sungai Ulu",
+      "surface": "gravel",
+      "length_m": 1850,
+      "par_ms": 76500
+    }
+  ]
+}

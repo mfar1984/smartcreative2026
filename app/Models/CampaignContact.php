@@ -21,6 +21,9 @@ class CampaignContact extends Model
     public const SOURCE_ENQUIRY = 'enquiry';
     public const SOURCE_ADMIN = 'admin';
 
+    /** Ticked the marketing box when joining a game challenge. */
+    public const SOURCE_GAME = 'game';
+
     protected $fillable = [
         'email',
         'phone',

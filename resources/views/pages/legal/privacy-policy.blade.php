@@ -3,8 +3,9 @@
 @section('document')
     <p class="mb-4">
         This policy explains what we collect when you register for an event through this
-        site, why each piece is needed, who else sees it, and what you can ask us to do
-        with it. It is written to meet the Personal Data Protection Act 2010 (PDPA).
+        site or play one of the games at our booths, why each piece is needed, who else sees
+        it, and what you can ask us to do with it. It is written to meet the Personal Data
+        Protection Act 2010 (PDPA). The games have a section of their own below.
     </p>
 
     <p class="mb-4">
@@ -130,6 +131,75 @@
     <p class="mb-4">
         Blocking images in your mail program stops the open tracking. Neither method
         reveals anything about you beyond your dealings with that message.
+    </p>
+
+    <h2 id="games" class="text-xl font-bold text-gray-900 mt-10 mb-4">Games at our booths</h2>
+
+    <p class="mb-4">
+        Our games are played on your own phone, usually at an event booth, for a place on a
+        leaderboard and sometimes a prize. Playing asks for much less than registering for
+        an event: no identity card number, no address, no phone number, no date of birth.
+    </p>
+
+    <h3 class="text-base font-semibold text-gray-900 mt-6 mb-2">What we collect</h3>
+
+    <ul class="list-disc pl-6 mb-4 space-y-1.5">
+        <li><span class="font-semibold text-gray-900">Your email address,</span> which is how you sign in. There is no password: we send a six‑digit code to the address, or a member of staff at the booth gives you one.</li>
+        <li><span class="font-semibold text-gray-900">The name you choose to play under.</span> It does not have to be your real name.</li>
+        <li><span class="font-semibold text-gray-900">That you accepted a challenge's rules,</span> when you did, and the IP address you did it from.</li>
+        <li><span class="font-semibold text-gray-900">Each run you play:</span> when it started and finished, your time, your times at each checkpoint, and a recording of the car's position on the road through the run. The recording is of the car, not of you: no camera, microphone or location is used.</li>
+        <li><span class="font-semibold text-gray-900">The IP address and browser each run was started from,</span> and the time and IP address you were last signed in from.</li>
+        <li><span class="font-semibold text-gray-900">Sign‑in codes.</span> Each code is stored scrambled, so it cannot be read back, together with the address it was for, when it was sent and the IP address that asked for it.</li>
+        <li><span class="font-semibold text-gray-900">If you win,</span> the prize, your name and result as they stood when the organisers confirmed the winners, and when the prize was handed over.</li>
+    </ul>
+
+    <h3 class="text-base font-semibold text-gray-900 mt-6 mb-2">Why</h3>
+
+    <ul class="list-disc pl-6 mb-4 space-y-1.5">
+        <li><span class="font-semibold text-gray-900">To sign you in</span> and to keep each player to the number of runs a round allows.</li>
+        <li><span class="font-semibold text-gray-900">To check that a time is genuine.</span> A run's recording and timings are compared with the road it was driven on and with our own clock. The IP address and browser help staff look into a run that does not add up.</li>
+        <li><span class="font-semibold text-gray-900">To show the leaderboards</span> and to decide and confirm the winners. Staff can play a run's recording back to settle a dispute.</li>
+        <li><span class="font-semibold text-gray-900">To hand over prizes</span> to the right person, and to keep a record that they were handed over.</li>
+        <li><span class="font-semibold text-gray-900">To limit sign‑in codes,</span> so that nobody can use this site to flood someone else's inbox.</li>
+    </ul>
+
+    <h3 class="text-base font-semibold text-gray-900 mt-6 mb-2">What is shown publicly</h3>
+
+    <p class="mb-4">
+        The name you play under and your results appear on the game's public pages, on the
+        screens at the booth, and, if you win, in the games Hall of Fame. Your email address
+        is never shown anywhere public. Staff can hide a player from the public pages; a
+        hidden player still plays and can still win, but is not named.
+    </p>
+
+    <h3 class="text-base font-semibold text-gray-900 mt-6 mb-2">Marketing</h3>
+
+    <p class="mb-4">
+        When you first sign in there is a separate box, not ticked, for agreeing to receive
+        marketing messages. Only if you tick it is your email address added to our marketing
+        list, with a note that it came from a game, and the time and IP address of your
+        consent are recorded. Leaving it unticked does not add you, and does not withdraw a
+        consent you already gave us another way.
+    </p>
+
+    <h3 class="text-base font-semibold text-gray-900 mt-6 mb-2">How long it is kept</h3>
+
+    <ul class="list-disc pl-6 mb-4 space-y-1.5">
+        <li>Sign‑in codes are deleted 30 days after they were issued.</li>
+        <li>Your player account, your runs and their recordings are kept until you ask us to remove you, so that a leaderboard or a prize can be checked after the event.</li>
+        <li>The record of who won a prize is kept indefinitely, like any other published result.</li>
+    </ul>
+
+    <h3 class="text-base font-semibold text-gray-900 mt-6 mb-2">Asking us to remove you</h3>
+
+    <p class="mb-4">
+        Write to the address at the bottom of this page from the email address you play
+        with. We will remove your email address and your playing name, and every IP address
+        and browser detail the games hold about you, and delete your sign‑in codes. Your
+        results stay on the leaderboards under a number rather than a name, because taking
+        them out would change who came where for everybody else. If you also agreed to
+        marketing, we remove you from the marketing list at the same time. This cannot be
+        undone, and a fresh sign‑in afterwards starts a new player.
     </p>
 
     <h2 class="text-xl font-bold text-gray-900 mt-10 mb-4">Who else sees your data</h2>

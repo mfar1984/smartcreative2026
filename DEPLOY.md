@@ -102,6 +102,7 @@ php artisan migrate --force
 php artisan db:seed --class=RolesAndPermissionsSeeder --force
 php artisan db:seed --class=AdminUserSeeder --force
 php artisan db:seed --class=PointRuleSeeder --force
+php artisan db:seed --class=GameCatalogueSeeder --force
 ```
 
 The admin account is taken from `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `.env`.
@@ -338,6 +339,7 @@ git pull
 composer install --no-dev --optimize-autoloader
 php artisan migrate --force
 php artisan db:seed --class=RolesAndPermissionsSeeder --force
+php artisan db:seed --class=GameCatalogueSeeder --force
 php artisan route:clear && php artisan view:clear && php artisan config:clear
 php artisan config:cache && php artisan route:cache && php artisan view:cache
 php artisan queue:restart
@@ -373,6 +375,78 @@ It expects to be run on every deployment. Two things it does are worth knowing:
   stops appearing on the matrix as a checkbox that grants nothing.
 
 Accounts, passwords and role assignments are left alone.
+
+`GameCatalogueSeeder` lists the games the code ships with on Games, Catalogue. It adds
+a game that is not there yet and never changes one that is, so a name edited or a game
+switched off by staff stays as they left it. Until it has run the catalogue is empty
+and says so, naming this command.
+
+## Games module
+
+The games (Games in the sidebar, `/games` in public) arrive switched **off**. Nothing
+public appears until the master switch on Games, Settings is turned on, and it should
+stay off on the live site until the checks at the end of this section are done.
+
+### What a deployment brings
+
+Six migrations, all run by the ordinary `php artisan migrate --force`:
+
+```
+2026_12_06_090000_create_games_table
+2026_12_07_090000_create_game_challenge_tables
+2026_12_08_090000_create_game_player_tables
+2026_12_09_090000_create_game_attempt_tables
+2026_12_10_090000_create_game_round_results_table
+2026_12_11_090000_create_game_winners_table
+```
+
+`php artisan migrate:status` lists any still pending. The Winners screen and the public
+boards need the last one; the module is broken without it, not merely missing a feature.
+
+Two seeders, both already in the commands above and both safe to run on every
+deployment: `RolesAndPermissionsSeeder` adds the twenty `games.*` permissions and the
+**Game Marshal** role, and `GameCatalogueSeeder` adds the rally game to the catalogue.
+
+Files that must travel with the code: `public/build` (the game is built there, with one
+small file per stage) and `resources/games/rally` (`stages.json` and the twelve stage
+files). The server reads the stages to check every result; a missing stage file makes
+the round that uses it unplayable.
+
+### No cron, no queue, no websocket
+
+The module adds **no cron line** and does not use the queue. That is deliberate:
+
+- A round is settled the first time any page of its challenge, the public board, or
+  the admin asks after the round has ended. There is nothing to schedule.
+- Sign-in codes are e-mailed inside the request that asks for one, so a mail failure
+  is on the player's screen at once instead of in a queue nobody watches. Sign-in
+  codes older than thirty days are deleted whenever a new one is issued.
+- The public boards ask `board.json` every few seconds (Games, Settings, "board poll
+  seconds"). The feed has no session, and each challenge's boards are built at most
+  once every five seconds and handed to everybody who asks in between.
+
+The only cron jobs remain the two above, for the queue and the nightly backup.
+
+### Before switching it on for the public
+
+1. The privacy policy and the cookie policy carry the games paragraphs (they do from
+   this release; `/privacy-policy#games`).
+2. A load rehearsal on the live hosting, with a challenge open and people playing:
+
+   ```bash
+   npm run games:load -- --url https://<site>/games/<challenge-address>/board.json
+   ```
+
+   Run it from a computer off the hosting. Defaults: a hundred clients asking every ten
+   seconds for ten minutes. Keep the summary. If answers slow past two seconds at the
+   95th percentile or anything fails, raise "board poll seconds" and run it again.
+3. A full rehearsal: a two-hour challenge with 30-minute rounds and five people on their
+   own phones. Check that the e-mailed codes arrive in reasonable time, a booth pass
+   works, rounds change over without anybody pressing anything, round winners appear,
+   winners can be confirmed and prizes marked as handed over, and the overall winners
+   appear after the challenge closes.
+
+Then turn on the master switch.
 
 ## Locked out of the admin
 

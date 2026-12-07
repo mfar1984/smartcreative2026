@@ -189,7 +189,7 @@
                                         @endif
                                     </td>
                                     <td class="px-5 py-3 text-xs text-gray-500">
-                                        {{ $contact->firstEvent?->title ?? ($contact->consent_source === 'enquiry' ? 'A contact enquiry' : '—') }}
+                                        {{ $contact->firstEvent?->title ?? (match ($contact->consent_source) { 'enquiry' => 'A contact enquiry', 'game' => 'A game challenge', default => '—' }) }}
                                     </td>
                                     <td class="px-5 py-3 whitespace-nowrap">
                                         @if ($contact->isSuppressed())

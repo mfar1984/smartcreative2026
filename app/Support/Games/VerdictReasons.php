@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Support\Games;
+
+use Illuminate\Support\Str;
+
+/**
+ * The reasons a result was rejected or flagged, in words staff can read.
+ *
+ * A verdict stores short fixed words (`below_floor`, `trace_speed`). Those are
+ * for code and for tests. This is the one place they are turned into sentences,
+ * so every staff screen that shows a reason says the same thing about it.
+ *
+ * NEVER SHOWN TO A PLAYER. Somebody whose run is rejected is told only that it
+ * could not be verified; which check caught it is exactly what a person sending
+ * made-up times would like to know.
+ *
+ * A word that is not listed is still shown, tidied up, rather than hidden: a
+ * game added later should not have its reasons vanish because nobody has
+ * written them a sentence yet.
+ */
+final class VerdictReasons
+{
+    private const LABELS = [
+        // The platform's own checks (ResultIntake).
+        'late' => 'Arrived after the round had ended',
+        'malformed' => 'No usable result was sent',
+        'faster_than_clock' => 'Reported a longer time than really passed, as a slowed-down clock would',
+        'below_floor' => 'Quicker than the stage can be driven flat out',
+        'check_failed' => 'The game\'s own check could not be run',
+
+        // The rally game's reading of the recording (TraceValidator).
+        'trace_malformed' => 'The recording of the run was missing or unreadable',
+        'trace_timing' => 'The recording\'s clock does not add up to the time claimed',
+        'trace_start' => 'The recording does not begin on the start line',
+        'trace_finish' => 'The recording never reaches the finish',
+        'trace_speed' => 'The car moved further between two moments than it can',
+        'trace_progress' => 'The car leapt forwards along the road',
+        'trace_off_road' => 'The car was further from the road than the game allows',
+        'trace_reset' => 'A return to the road did not happen the way the game does it',
+        'trace_splits' => 'The sector times do not match where the car was',
+
+        // Flags: the result counts, and is worth a look.
+        'acceleration' => 'Gained speed faster than the engine can',
+        'near_floor' => 'Very close to the quickest time possible',
+        'clock_gap' => 'Reported long after the run could have ended',
+    ];
+
+    public static function label(string $reason): string
+    {
+        return self::LABELS[$reason] ?? Str::headline($reason);
+    }
+
+    /**
+     * @param  array<int, string>|null  $reasons
+     * @return array<int, string>
+     */
+    public static function labels(?array $reasons): array
+    {
+        return array_map(
+            static fn ($reason) => self::label((string) $reason),
+            array_values($reasons ?? []),
+        );
+    }
+}

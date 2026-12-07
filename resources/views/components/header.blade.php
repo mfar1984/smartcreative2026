@@ -119,6 +119,28 @@
                     </div>
                 @endunless
 
+                {{-- Games.
+
+                     The same rule as Results and the basket: offered only while
+                     there is something behind it. That means the Games master
+                     switch is on AND a challenge is open or has just finished.
+                     While the switch is off this asks one setting and nothing
+                     else, and no link is drawn. --}}
+                @unless (App\Support\Games\PublicGames::isEmpty())
+                    <a href="{{ route('games') }}" data-nav-link
+                       class="text-white hover:text-blue-300 font-medium transition flex items-center gap-2 {{ request()->routeIs('games', 'games.*') ? 'text-blue-300' : '' }}">
+                        {{-- A round is being played this minute. --}}
+                        @if (App\Support\Games\PublicGames::anyLive())
+                            <span class="relative flex w-2 h-2" aria-hidden="true">
+                                <span class="absolute inline-flex w-full h-full rounded-full bg-amber-300 opacity-75 animate-ping"></span>
+                                <span class="relative inline-flex w-2 h-2 rounded-full bg-amber-400"></span>
+                            </span>
+                        @endif
+
+                        Games
+                    </a>
+                @endunless
+
                 <a href="{{ route('contact') }}" data-nav-link class="text-white hover:text-blue-300 font-medium transition {{ request()->routeIs('contact') ? 'text-blue-300' : '' }}">
                     Contact
                 </a>
@@ -227,6 +249,21 @@
                             @endif
                         </div>
                     </div>
+                @endunless
+
+                {{-- Games: one page, so one link and no submenu. --}}
+                @unless (App\Support\Games\PublicGames::isEmpty())
+                    <a href="{{ route('games') }}" data-nav-link
+                       class="text-white hover:text-blue-300 font-medium transition flex items-center gap-2 {{ request()->routeIs('games', 'games.*') ? 'text-blue-300' : '' }}">
+                        @if (App\Support\Games\PublicGames::anyLive())
+                            <span class="relative flex w-2 h-2" aria-hidden="true">
+                                <span class="absolute inline-flex w-full h-full rounded-full bg-amber-300 opacity-75 animate-ping"></span>
+                                <span class="relative inline-flex w-2 h-2 rounded-full bg-amber-400"></span>
+                            </span>
+                        @endif
+
+                        Games
+                    </a>
                 @endunless
 
                 <a href="{{ route('contact') }}" data-nav-link class="text-white hover:text-blue-300 font-medium transition {{ request()->routeIs('contact') ? 'text-blue-300' : '' }}">

@@ -20,6 +20,12 @@ use App\Http\Controllers\Admin\Event\ParticipantController;
 use App\Http\Controllers\Admin\Event\RegistrationController as EventRegistrationController;
 use App\Http\Controllers\Admin\Event\SettingsController as EventSettingsController;
 use App\Http\Controllers\Admin\Event\WifiController as EventWifiController;
+use App\Http\Controllers\Admin\Game\CatalogueController as GameCatalogueController;
+use App\Http\Controllers\Admin\Game\ChallengeController as GameChallengeController;
+use App\Http\Controllers\Admin\Game\GameSettingsController;
+use App\Http\Controllers\Admin\Game\LeaderboardController as GameLeaderboardController;
+use App\Http\Controllers\Admin\Game\PlayerController as GamePlayerController;
+use App\Http\Controllers\Admin\Game\WinnerController as GameWinnerController;
 use App\Http\Controllers\Admin\Payment\PaymentController;
 use App\Http\Controllers\Admin\Portfolio\GalleryController as PortfolioGalleryController;
 use App\Http\Controllers\Admin\Portfolio\ProjectController as PortfolioProjectController;
@@ -1006,6 +1012,118 @@ Route::prefix('admin')->name('admin.')->group(function () {
                 ->middleware('permission:tournaments.matches.generate')->name('stages.generate');
             Route::delete('{tournament}/stages/{stage}/draw', [StageController::class, 'discard'])
                 ->middleware('permission:tournaments.matches.generate')->name('stages.discard');
+        });
+
+        /*
+        |----------------------------------------------------------------------
+        | Games
+        |----------------------------------------------------------------------
+        |
+        | Browser games played at an event. Its own module: nothing here reads or
+        | writes a tournament table.
+        |
+        | None of these routes is behind the module's master switch. The switch
+        | closes the PUBLIC pages (routes/games.php); the admin stays open so a
+        | challenge can be prepared before anybody is let in to play it.
+        |
+        | One permission per route, and the controller action checks the same
+        | permission again. The second check is not decoration: a route moved or
+        | copied without its middleware would otherwise be open to every signed-in
+        | account, and nothing on screen would say so.
+        */
+        Route::prefix('games')->name('games.')->group(function () {
+            Route::get('challenges', [GameChallengeController::class, 'index'])
+                ->middleware('permission:games.challenges.view')->name('challenges.index');
+            Route::get('challenges/create', [GameChallengeController::class, 'create'])
+                ->middleware('permission:games.challenges.create')->name('challenges.create');
+            Route::post('challenges', [GameChallengeController::class, 'store'])
+                ->middleware('permission:games.challenges.create')->name('challenges.store');
+            Route::get('challenges/{challenge}', [GameChallengeController::class, 'show'])
+                ->middleware('permission:games.challenges.view')->name('challenges.show');
+            Route::get('challenges/{challenge}/edit', [GameChallengeController::class, 'edit'])
+                ->middleware('permission:games.challenges.update')->name('challenges.edit');
+            Route::put('challenges/{challenge}', [GameChallengeController::class, 'update'])
+                ->middleware('permission:games.challenges.update')->name('challenges.update');
+            Route::delete('challenges/{challenge}', [GameChallengeController::class, 'destroy'])
+                ->middleware('permission:games.challenges.delete')->name('challenges.destroy');
+
+            // Opening, pausing, extending and closing are one permission of their
+            // own: whoever runs the booth on the day is not always whoever may
+            // rewrite the rules.
+            foreach (['open', 'pause', 'resume', 'extend', 'close'] as $action) {
+                Route::post("challenges/{challenge}/{$action}", [GameChallengeController::class, $action])
+                    ->middleware('permission:games.challenges.run')->name("challenges.{$action}");
+            }
+
+            Route::get('leaderboard', [GameLeaderboardController::class, 'index'])
+                ->middleware('permission:games.leaderboard.view')->name('leaderboard.index');
+            Route::get('leaderboard/export', [GameLeaderboardController::class, 'export'])
+                ->middleware('permission:games.leaderboard.export')->name('leaderboard.export');
+
+            // Striking a result out and putting it back are one permission, and
+            // a different one from seeing the board: a marshal reads results,
+            // and does not decide which of them count.
+            foreach (['void', 'restore'] as $action) {
+                Route::post("results/{attempt}/{$action}", [GameLeaderboardController::class, $action])
+                    ->middleware('permission:games.results.void')->name("results.{$action}");
+            }
+
+            // Watching a run again is reading a result, not deciding about it.
+            Route::get('results/{attempt}/replay', [GameLeaderboardController::class, 'replay'])
+                ->middleware('permission:games.leaderboard.view')->name('results.replay');
+
+            Route::get('winners', [GameWinnerController::class, 'index'])
+                ->middleware('permission:games.winners.view')->name('winners.index');
+
+            // Making winners official, and taking that back, is one permission.
+            // Handing a prize over is another, and the only thing a marshal at
+            // the booth needs to write.
+            foreach (['confirm', 'withdraw'] as $action) {
+                Route::post("winners/rounds/{round}/{$action}", [GameWinnerController::class, $action . 'Round'])
+                    ->middleware('permission:games.winners.confirm')->name("winners.rounds.{$action}");
+                Route::post("winners/overall/{challenge}/{$action}", [GameWinnerController::class, $action . 'Overall'])
+                    ->middleware('permission:games.winners.confirm')->name("winners.overall.{$action}");
+            }
+
+            Route::post('winners/{winner}/claim', [GameWinnerController::class, 'claim'])
+                ->middleware('permission:games.winners.claim')->name('winners.claim');
+
+            Route::get('players', [GamePlayerController::class, 'index'])
+                ->middleware('permission:games.players.view')->name('players.index');
+
+            // The two fixed words come before {player}, so neither is ever
+            // looked up as a player's id.
+            Route::get('players/export', [GamePlayerController::class, 'export'])
+                ->middleware('permission:games.players.export')->name('players.export');
+            Route::post('players/pass', [GamePlayerController::class, 'pass'])
+                ->middleware('permission:games.players.pass')->name('players.pass');
+
+            Route::get('players/{player}', [GamePlayerController::class, 'show'])
+                ->middleware('permission:games.players.view')->name('players.show');
+            Route::put('players/{player}', [GamePlayerController::class, 'update'])
+                ->middleware('permission:games.players.update')->name('players.update');
+
+            // Banning, lifting a ban and anonymising are one permission: each
+            // decides whether a person may take part at all.
+            foreach (['ban', 'unban', 'anonymise'] as $action) {
+                Route::post("players/{player}/{$action}", [GamePlayerController::class, $action])
+                    ->middleware('permission:games.players.ban')->name("players.{$action}");
+            }
+
+            Route::get('catalogue', [GameCatalogueController::class, 'index'])
+                ->middleware('permission:games.catalogue.view')->name('catalogue.index');
+            Route::put('catalogue/{game}', [GameCatalogueController::class, 'update'])
+                ->middleware('permission:games.catalogue.update')->name('catalogue.update');
+
+            // Test Drive: the game itself, with nothing recorded. Behind view
+            // rather than update because playing a game changes nothing.
+            Route::get('catalogue/{game}/test', [GameCatalogueController::class, 'test'])
+                ->middleware('permission:games.catalogue.view')->name('catalogue.test');
+
+            Route::get('settings', [GameSettingsController::class, 'index'])
+                ->middleware('permission:games.settings.view')->name('settings.index');
+            Route::put('settings/{tab}', [GameSettingsController::class, 'update'])
+                ->middleware('permission:games.settings.update')->name('settings.update');
         });
 
         /*
