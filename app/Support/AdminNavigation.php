@@ -269,7 +269,10 @@ class AdminNavigation
                             [
                                 'label' => 'Catalogue',
                                 'route' => 'admin.games.catalogue.index',
-                                'active' => 'admin.games.catalogue.*',
+                                // The puzzle's picture library has no item of its
+                                // own. It is opened from the challenge form and
+                                // from here, and lights this item while open.
+                                'active' => ['admin.games.catalogue.*', 'admin.games.pictures.*'],
                                 'permission' => 'games.catalogue.view',
                             ],
                             [

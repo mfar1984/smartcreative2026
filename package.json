@@ -6,9 +6,11 @@
         "build": "vite build",
         "dev": "vite",
         "dev:rally": "vite --config vite.rally.config.js",
+        "dev:puzzle": "vite --config vite.rally.config.js",
         "build:stages": "node resources/js/games/rally/tools/build-stages.mjs",
         "build:trace-fixtures": "node resources/js/games/rally/tools/build-trace-fixtures.mjs",
-        "test:sim": "node --test \"resources/js/games/rally/sim/*.test.js\"",
+        "build:puzzle-fixtures": "node resources/js/games/puzzle/tools/build-trace-fixtures.mjs",
+        "test:sim": "node --test \"resources/js/games/rally/sim/*.test.js\" \"resources/js/games/puzzle/core/*.test.js\"",
         "games:load": "node resources/js/games/tools/load-rehearsal.mjs"
     },
     "devDependencies": {

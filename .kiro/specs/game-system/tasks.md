@@ -562,10 +562,10 @@ Selepas fasa ini kumpulan `Games` wujud dalam sidebar, dengan enam skrin kosong 
   - **Belum dibuat:** memerlukan orang sebenar dan hosting sebenar. Senarai semaknya juga ada dalam `DEPLOY.md`
   - _Requirements: 4.2, 4.6, 5.3, 9.2_
 
-- [ ] 71. Bina, komit dan kemas kini `DEPLOY.md`
+- [x] 71. Bina, komit dan kemas kini `DEPLOY.md`
   - `npm run build`; komit `public/build`
   - `DEPLOY.md`: migration baharu, seeder permission, dan pengesahan bahawa modul ini tidak menambah baris cron
-  - **Setakat ini:** `DEPLOY.md` mempunyai bahagian "Games module" (enam migration, dua seeder, fail yang mesti ikut dihantar, tiada cron, dan semakan sebelum suis dihidupkan). `npm run build` dijalankan. Belum dikomit: projek ini bukan repositori git di mesin ini
+  - **Siap:** `DEPLOY.md` mempunyai bahagian "Games module" (enam migration, dua seeder, fail yang mesti ikut dihantar, tiada cron, dan semakan sebelum suis dihidupkan). `npm run build` dijalankan, folder kerja diselaraskan ke `smartcreative-production` dengan `sync-to-production.ps1`, dan dikomit sebagai `035ae77` lalu di-push ke `main` dan `feature/grouping-registration-radio`. Migration dan seeder di server dijalankan oleh pemilik
   - _Requirements: 14.1, 14.3, 14.5_
 
 - [ ] 72. Hidupkan suis induk di produksi

@@ -1,10 +1,14 @@
 {
+  "_api-D4aeiLdp.js": {
+    "file": "assets/api-D4aeiLdp.js",
+    "name": "api"
+  },
   "_clock-DYFpKKfD.js": {
     "file": "assets/clock-DYFpKKfD.js",
     "name": "clock"
   },
   "resources/css/app.css": {
-    "file": "assets/app-HWva5M7z.css",
+    "file": "assets/app-BhZfP0cU.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -108,12 +112,26 @@
     "src": "resources/js/games/board/qr.js",
     "isEntry": true
   },
+  "resources/js/games/puzzle/main.js": {
+    "file": "assets/main-NKsKr_w9.js",
+    "name": "main",
+    "src": "resources/js/games/puzzle/main.js",
+    "isEntry": true,
+    "imports": [
+      "_api-D4aeiLdp.js",
+      "_clock-DYFpKKfD.js"
+    ],
+    "css": [
+      "assets/main-DbROiNRf.css"
+    ]
+  },
   "resources/js/games/rally/main.js": {
-    "file": "assets/main-P2ocLZmj.js",
+    "file": "assets/main-HH-DQ2cV.js",
     "name": "main",
     "src": "resources/js/games/rally/main.js",
     "isEntry": true,
     "imports": [
+      "_api-D4aeiLdp.js",
       "_clock-DYFpKKfD.js"
     ],
     "dynamicImports": [

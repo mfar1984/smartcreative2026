@@ -25,6 +25,7 @@ use App\Http\Controllers\Admin\Game\ChallengeController as GameChallengeControll
 use App\Http\Controllers\Admin\Game\GameSettingsController;
 use App\Http\Controllers\Admin\Game\LeaderboardController as GameLeaderboardController;
 use App\Http\Controllers\Admin\Game\PlayerController as GamePlayerController;
+use App\Http\Controllers\Admin\Game\PuzzlePictureController as GamePuzzlePictureController;
 use App\Http\Controllers\Admin\Game\WinnerController as GameWinnerController;
 use App\Http\Controllers\Admin\Payment\PaymentController;
 use App\Http\Controllers\Admin\Portfolio\GalleryController as PortfolioGalleryController;
@@ -1119,6 +1120,22 @@ Route::prefix('admin')->name('admin.')->group(function () {
             // rather than update because playing a game changes nothing.
             Route::get('catalogue/{game}/test', [GameCatalogueController::class, 'test'])
                 ->middleware('permission:games.catalogue.view')->name('catalogue.test');
+
+            // The pictures the puzzle game cuts up. Everything that changes one
+            // is a single permission: whoever may upload a picture may also
+            // take it away.
+            Route::get('pictures', [GamePuzzlePictureController::class, 'index'])
+                ->middleware('permission:games.pictures.view')->name('pictures.index');
+            Route::post('pictures', [GamePuzzlePictureController::class, 'store'])
+                ->middleware('permission:games.pictures.manage')->name('pictures.store');
+            Route::patch('pictures/{picture}', [GamePuzzlePictureController::class, 'update'])
+                ->middleware('permission:games.pictures.manage')->name('pictures.update');
+            Route::post('pictures/{picture}/retire', [GamePuzzlePictureController::class, 'retire'])
+                ->middleware('permission:games.pictures.manage')->name('pictures.retire');
+            Route::post('pictures/{picture}/restore', [GamePuzzlePictureController::class, 'restore'])
+                ->middleware('permission:games.pictures.manage')->name('pictures.restore');
+            Route::delete('pictures/{picture}', [GamePuzzlePictureController::class, 'destroy'])
+                ->middleware('permission:games.pictures.manage')->name('pictures.destroy');
 
             Route::get('settings', [GameSettingsController::class, 'index'])
                 ->middleware('permission:games.settings.view')->name('settings.index');

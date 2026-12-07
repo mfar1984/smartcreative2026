@@ -55,6 +55,14 @@ class PermissionSweepTest extends GamesTestCase
         ]);
 
         $this->parameters = [
+            'picture' => \App\Models\GamePuzzlePicture::create([
+                'name' => 'Expo Poster',
+                'path' => 'games/puzzle/' . sha1('sweep') . '.webp',
+                'thumb_path' => 'games/puzzle/thumbs/' . sha1('sweep') . '.jpg',
+                'width' => 800,
+                'height' => 1000,
+                'bytes' => 7,
+            ]),
             'game' => $this->rally(),
             'challenge' => $challenge,
             'round' => $round,

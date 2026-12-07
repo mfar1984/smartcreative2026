@@ -108,5 +108,12 @@
             A test drive records nothing: no attempt, no result, no place on any board.
             Games are added by a release of the system, not from this screen.
         </p>
+
+        @if (auth()->user()?->hasPermission('games.pictures.view'))
+            <p class="text-xs text-gray-500 mt-2 max-w-2xl">
+                The puzzle's pictures are uploaded on the challenge form. To rename, retire or delete one, open the
+                <a href="{{ route('admin.games.pictures.index') }}" class="font-semibold text-blue-700 underline hover:text-blue-900">picture library</a>.
+            </p>
+        @endif
     </x-admin.settings-shell>
 @endsection

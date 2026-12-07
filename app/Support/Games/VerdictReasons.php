@@ -40,7 +40,18 @@ final class VerdictReasons
         'trace_reset' => 'A return to the road did not happen the way the game does it',
         'trace_splits' => 'The sector times do not match where the car was',
 
+        // The puzzle game's reading of the recording (PuzzleTraceValidator).
+        'puzzle_malformed' => 'The recording of the run was missing or unreadable',
+        'puzzle_pieces' => 'The recording does not place every piece exactly once',
+        'puzzle_timing' => 'The last piece does not go in at the time claimed',
+        'puzzle_overlap' => 'Two pieces were being carried at the same moment',
+        'puzzle_drag' => 'A piece reached its place without being carried there',
+        'puzzle_speed' => 'A piece crossed the board faster than a hand moves',
+
         // Flags: the result counts, and is worth a look.
+        'puzzle_pace' => 'Every piece placed faster than people manage',
+        'puzzle_regular' => 'Pieces went in at an unnaturally even beat',
+        'puzzle_order' => 'Every piece placed first time, in the order of the picture',
         'acceleration' => 'Gained speed faster than the engine can',
         'near_floor' => 'Very close to the quickest time possible',
         'clock_gap' => 'Reported long after the run could have ended',

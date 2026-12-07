@@ -1,0 +1,297 @@
+/*
+ | The puzzle's page. Everything is under .pz, the class the game puts on the
+ | element it mounts on, so nothing here can reach any other page.
+ */
+
+.pz {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: #0b1220;
+    color: #f8fafc;
+    font: 16px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+}
+
+.pz [hidden] {
+    display: none !important;
+}
+
+/* The page must not scroll or zoom under a finger that is dragging a piece. */
+.pz-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+}
+
+/* ---------------------------------------------------------------------------
+ | The bar across the top
+ --------------------------------------------------------------------------- */
+
+.pz-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 52px;
+    padding: env(safe-area-inset-top, 0) max(12px, env(safe-area-inset-right, 0)) 0 max(12px, env(safe-area-inset-left, 0));
+    background: rgba(11, 18, 32, 0.92);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    pointer-events: none;
+}
+
+.pz-bar > * {
+    pointer-events: auto;
+}
+
+.pz-clock {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex: 1;
+    min-width: 0;
+}
+
+.pz-time {
+    font-size: 26px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.01em;
+}
+
+.pz-limit {
+    font-size: 12px;
+    color: #94a3b8;
+    white-space: nowrap;
+}
+
+.pz-count {
+    font-size: 17px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: #e2e8f0;
+    white-space: nowrap;
+}
+
+.pz-btn {
+    width: 40px;
+    height: 40px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.06);
+    color: inherit;
+    font-size: 17px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.pz-btn:active {
+    background: rgba(255, 255, 255, 0.16);
+}
+
+/* ---------------------------------------------------------------------------
+ | Countdown, replay banner and replay buttons
+ --------------------------------------------------------------------------- */
+
+.pz-number {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: min(42vw, 42vh);
+    font-weight: 800;
+    color: #fff;
+    text-shadow: 0 6px 30px rgba(0, 0, 0, 0.75);
+    pointer-events: none;
+}
+
+.pz-banner {
+    position: absolute;
+    top: 52px;
+    left: 0;
+    right: 0;
+    padding: 6px 14px;
+    background: rgba(30, 64, 175, 0.92);
+    font-size: 13px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pz-controls {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: max(12px, env(safe-area-inset-bottom, 0));
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 12px;
+}
+
+/* ---------------------------------------------------------------------------
+ | Panels
+ --------------------------------------------------------------------------- */
+
+.pz-panel {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: rgba(8, 13, 26, 0.82);
+    overflow-y: auto;
+}
+
+.pz-card {
+    width: min(100%, 440px);
+    padding: 24px 22px 20px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 16px;
+    background: #111c33;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    text-align: center;
+}
+
+.pz-eyebrow {
+    margin: 0 0 6px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #93c5fd;
+}
+
+.pz-title {
+    margin: 0 0 10px;
+    font-size: 24px;
+    line-height: 1.2;
+}
+
+.pz-big {
+    margin: 4px 0 12px;
+    font-size: 44px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.pz-line {
+    margin: 0 0 10px;
+    color: #cbd5e1;
+}
+
+.pz-warning {
+    margin: 12px 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(234, 179, 8, 0.14);
+    border: 1px solid rgba(234, 179, 8, 0.4);
+    color: #fde68a;
+    font-size: 14px;
+    text-align: left;
+}
+
+.pz-facts {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 6px 18px;
+    justify-content: center;
+    margin: 12px 0;
+    text-align: left;
+}
+
+.pz-facts dt {
+    color: #94a3b8;
+}
+
+.pz-facts dd {
+    margin: 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.pz-choice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 10px 0;
+    text-align: left;
+    color: #cbd5e1;
+}
+
+.pz-choice select {
+    min-width: 150px;
+    padding: 8px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 8px;
+    background: #0b1220;
+    color: #f8fafc;
+    font: inherit;
+}
+
+.pz-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.pz-button {
+    display: block;
+    width: 100%;
+    padding: 13px 16px;
+    border: 1px solid #2563eb;
+    border-radius: 12px;
+    background: #2563eb;
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
+.pz-button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.pz-button--quiet {
+    border-color: rgba(255, 255, 255, 0.24);
+    background: rgba(255, 255, 255, 0.06);
+    font-weight: 600;
+}
+
+.pz-controls .pz-button {
+    width: auto;
+    padding: 10px 16px;
+    background: rgba(11, 18, 32, 0.9);
+}
+
+@media (max-height: 420px) {
+    .pz-card {
+        padding: 16px 18px 14px;
+    }
+
+    .pz-big {
+        font-size: 34px;
+        margin-bottom: 6px;
+    }
+
+    .pz-actions {
+        flex-direction: row;
+    }
+}

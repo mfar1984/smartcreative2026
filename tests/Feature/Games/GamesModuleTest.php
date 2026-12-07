@@ -28,6 +28,7 @@ class GamesModuleTest extends GamesTestCase
         'admin.games.winners.index',
         'admin.games.players.index',
         'admin.games.catalogue.index',
+        'admin.games.pictures.index',
         'admin.games.settings.index',
     ];
 
@@ -43,7 +44,14 @@ class GamesModuleTest extends GamesTestCase
         $this->assertSame('Smart Rally', $rally->name);
         $this->assertSame(Game::TIME_ASC, $rally->result_kind);
         $this->assertTrue($rally->is_active);
-        $this->assertSame(1, Game::count());
+
+        // The puzzle ships too, offered on the challenge form like the rally.
+        $puzzle = Game::where('slug', 'puzzle')->first();
+
+        $this->assertNotNull($puzzle);
+        $this->assertSame('Smart Puzzle', $puzzle->name);
+        $this->assertTrue($puzzle->is_active);
+        $this->assertSame(2, Game::count());
     }
 
     public function test_seeding_again_keeps_what_staff_changed(): void
@@ -56,7 +64,7 @@ class GamesModuleTest extends GamesTestCase
 
         $this->assertSame('Borneo Rally', $rally->name);
         $this->assertFalse($rally->is_active);
-        $this->assertSame(1, Game::count());
+        $this->assertSame(2, Game::count());
     }
 
     public function test_the_registry_finds_the_class_that_runs_a_game(): void

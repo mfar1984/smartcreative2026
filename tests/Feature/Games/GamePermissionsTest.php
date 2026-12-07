@@ -35,6 +35,8 @@ class GamePermissionsTest extends GamesTestCase
         'games.players.pass',
         'games.catalogue.view',
         'games.catalogue.update',
+        'games.pictures.view',
+        'games.pictures.manage',
         'games.settings.view',
         'games.settings.update',
     ];
@@ -49,11 +51,11 @@ class GamePermissionsTest extends GamesTestCase
         'games.players.pass',
     ];
 
-    public function test_the_twenty_permissions_are_in_the_catalogue_under_games(): void
+    public function test_the_twenty_two_permissions_are_in_the_catalogue_under_games(): void
     {
         $seeded = Permission::where('group', 'Games')->orderBy('sort_order')->pluck('slug')->all();
 
-        $this->assertCount(20, $seeded);
+        $this->assertCount(22, $seeded);
         $this->assertEqualsCanonicalizing(self::ALL, $seeded);
     }
 

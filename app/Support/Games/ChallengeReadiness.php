@@ -2,6 +2,7 @@
 
 namespace App\Support\Games;
 
+use App\Games\ChecksReadiness;
 use App\Games\GameRegistry;
 use App\Models\GameChallenge;
 use App\Support\LocalTime;
@@ -94,6 +95,26 @@ final class ChallengeReadiness
                 false,
                 sprintf('%s cannot be played at the moment. Switch it on in the Catalogue, or take it off this challenge.', $off),
             );
+        }
+
+        // A game can be switched on and still not be playable the way this
+        // challenge has it set up. Only the game knows; it is asked.
+        $problems = [];
+
+        foreach ($chosen as $game) {
+            $definition = GameRegistry::for($game);
+
+            if ($definition instanceof ChecksReadiness) {
+                $options = is_array($game->pivot->options ?? null) ? $game->pivot->options : [];
+
+                foreach ($definition->readinessProblems($challenge, $options) as $problem) {
+                    $problems[] = sprintf('%s: %s', $game->name, $problem);
+                }
+            }
+        }
+
+        if ($problems !== []) {
+            return self::item('games', 'Every chosen game is set up', false, implode(' ', $problems));
         }
 
         return self::item('games', 'At least one game is chosen', true, $chosen->pluck('name')->implode(', ') . '.');

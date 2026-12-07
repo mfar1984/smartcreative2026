@@ -389,7 +389,7 @@ stay off on the live site until the checks at the end of this section are done.
 
 ### What a deployment brings
 
-Six migrations, all run by the ordinary `php artisan migrate --force`:
+Seven migrations, all run by the ordinary `php artisan migrate --force`:
 
 ```
 2026_12_06_090000_create_games_table
@@ -398,19 +398,48 @@ Six migrations, all run by the ordinary `php artisan migrate --force`:
 2026_12_09_090000_create_game_attempt_tables
 2026_12_10_090000_create_game_round_results_table
 2026_12_11_090000_create_game_winners_table
+2026_12_12_090000_create_game_puzzle_pictures_table
 ```
 
 `php artisan migrate:status` lists any still pending. The Winners screen and the public
 boards need the last one; the module is broken without it, not merely missing a feature.
 
 Two seeders, both already in the commands above and both safe to run on every
-deployment: `RolesAndPermissionsSeeder` adds the twenty `games.*` permissions and the
-**Game Marshal** role, and `GameCatalogueSeeder` adds the rally game to the catalogue.
+deployment: `RolesAndPermissionsSeeder` adds the twenty-two `games.*` permissions and the
+**Game Marshal** role, and `GameCatalogueSeeder` adds the rally game and the puzzle game
+to the catalogue. Both arrive switched on in the Catalogue; nothing is public until the master switch is on.
 
 Files that must travel with the code: `public/build` (the game is built there, with one
 small file per stage) and `resources/games/rally` (`stages.json` and the twelve stage
 files). The server reads the stages to check every result; a missing stage file makes
 the round that uses it unplayable.
+
+### The puzzle game
+
+The challenge form and Games, Puzzle Pictures both read the table from the last
+migration above. Run the migration before anybody opens either screen.
+
+- **Pictures** are uploaded on the challenge form itself (tick Smart Puzzle, choose the
+  files, save) and kept on the public disk under
+  `storage/app/public/games/puzzle` (thumbnails in `games/puzzle/thumbs`). They are
+  served through the same `public/storage` link the event posters use; if posters show,
+  puzzle pictures will. These files are data, not code: they are not in the repository
+  and must be in the backup.
+- **PHP needs GD** with JPEG and PNG, and WebP if it has it (`php -r "print_r(gd_info());"`).
+  Without WebP the pictures are stored as JPEG, a little larger, and everything works.
+  The `exif` extension is used when present to turn phone photos the right way up.
+- **Upload size.** The form accepts up to 15 MB. PHP's `upload_max_filesize` and
+  `post_max_size` have to allow that, or a large poster is refused with "The file did
+  not arrive". 16M and 20M are enough.
+- **Memory.** Opening a large poster takes memory for a moment: a 20 megapixel picture,
+  the largest accepted, needs about 100 MB. `memory_limit` of 256M is comfortable.
+- **The picture library** (rename, retire, delete, Try) has no sidebar item. It is opened
+  from the link under the pictures on the challenge form, or from the foot of Games,
+  Catalogue.
+- **Before a challenge uses it:** press Try on a picture's card in the library and put the
+  puzzle together on a phone. A puzzle of
+  more than about twenty pieces needs a longer entry cut-off than the default; the
+  challenge's own checklist says how long, and opening is refused until it is.
 
 ### No cron, no queue, no websocket
 

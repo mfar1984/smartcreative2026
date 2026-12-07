@@ -17,6 +17,8 @@ export default defineConfig({
                 // Draws a QR code in the browser. The big screen and the staff's
                 // challenge page, and nowhere else.
                 'resources/js/games/board/qr.js',
+                // The puzzle game: plain canvas, its own small bundle.
+                'resources/js/games/puzzle/main.js',
             ],
             refresh: true,
         }),

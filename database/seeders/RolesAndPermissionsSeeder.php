@@ -241,6 +241,10 @@ class RolesAndPermissionsSeeder extends Seeder
                 'view' => ['games.catalogue.view', 'View the game catalogue and test drive a game'],
                 'update' => ['games.catalogue.update', 'Edit the game catalogue'],
             ],
+            'Puzzle Pictures' => [
+                'view' => ['games.pictures.view', 'View the pictures the puzzle game uses'],
+                'manage' => ['games.pictures.manage', 'Upload, rename, retire and delete puzzle pictures'],
+            ],
             'Game Settings' => [
                 'view' => ['games.settings.view', 'View game settings'],
                 'update' => ['games.settings.update', 'Update game settings'],
@@ -660,6 +664,8 @@ class RolesAndPermissionsSeeder extends Seeder
                 'games.players.pass',
                 'games.catalogue.view',
                 'games.catalogue.update',
+                'games.pictures.view',
+                'games.pictures.manage',
                 'games.settings.view',
                 'games.settings.update',
 
@@ -982,6 +988,8 @@ class RolesAndPermissionsSeeder extends Seeder
             'games.players.pass',
             'games.catalogue.view',
             'games.catalogue.update',
+            'games.pictures.view',
+            'games.pictures.manage',
             'games.settings.view',
             'games.settings.update',
         ],

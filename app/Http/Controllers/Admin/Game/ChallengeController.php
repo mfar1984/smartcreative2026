@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin\Game;
 
 use App\Games\GameRegistry;
+use App\Games\TakesUploads;
+use App\Games\WantsRunTime;
 use App\Http\Controllers\Admin\Game\Concerns\ChecksGamePermission;
 use App\Http\Controllers\Controller;
 use App\Models\Event;
@@ -225,7 +227,8 @@ class ChallengeController extends Controller
 
         return redirect()
             ->route('admin.games.challenges.show', $challenge)
-            ->with('status', 'The challenge is saved as a draft. The checklist below says what is left before it can be opened.');
+            ->with('status', 'The challenge is saved as a draft. The checklist below says what is left before it can be opened.')
+            ->with('warning', $this->cutoffNotice());
     }
 
     public function edit(Request $request, GameChallenge $challenge)
@@ -273,7 +276,8 @@ class ChallengeController extends Controller
 
         return redirect()
             ->route('admin.games.challenges.show', $challenge)
-            ->with('status', 'The challenge is saved.');
+            ->with('status', 'The challenge is saved.')
+            ->with('warning', $this->cutoffNotice());
     }
 
     public function destroy(Request $request, GameChallenge $challenge): RedirectResponse
@@ -466,7 +470,7 @@ class ChallengeController extends Controller
             'ends_at' => [$locked ? 'nullable' : 'required', 'date_format:' . self::WHEN],
             'round_minutes' => [$locked ? 'nullable' : 'required', 'integer', 'between:15,240'],
             'attempts_per_round' => [$locked ? 'nullable' : 'required', 'integer', 'between:1,20'],
-            'entry_cutoff_seconds' => [$locked ? 'nullable' : 'required', 'integer', 'min:60', 'max:900'],
+            'entry_cutoff_seconds' => [$locked ? 'nullable' : 'required', 'integer', 'min:60', 'max:1800'],
             'prize_mode' => ['required', Rule::in(array_keys(GameChallenge::PRIZE_MODES))],
             'points_table' => [$locked ? 'nullable' : 'required', 'string', 'max:400'],
             'participation_points' => ['required', 'integer', 'between:0,100'],
@@ -480,6 +484,7 @@ class ChallengeController extends Controller
             'games' => ['nullable', 'array'],
             'games.*' => ['integer', Rule::exists('games', 'id')],
             'options' => ['nullable', 'array'],
+            'uploads' => ['nullable', 'array'],
         ], [
             'slug.regex' => 'The address may hold small letters, digits and single hyphens only, such as rally-borneo-2026.',
             'slug.not_in' => 'That address is already a page of its own under /games. Choose another.',
@@ -534,8 +539,27 @@ class ChallengeController extends Controller
         $end = CarbonImmutable::createFromFormat(self::WHEN, $data['ends_at'], LocalTime::zone())->startOfMinute()->utc();
         $round = (int) $data['round_minutes'] * 60;
 
+        // A game that needs longer runs than the cut-off allows gets them: the
+        // cut-off is raised to fit, and whoever saved is told. Working it out
+        // is the system's job, not theirs.
+        [$needed, $forGame] = $this->cutoffNeeded($games);
+        $this->cutoffRaised = null;
+
+        if ($needed > (int) $data['entry_cutoff_seconds']) {
+            $this->cutoffRaised = [(int) $data['entry_cutoff_seconds'], $needed, $forGame];
+            $data['entry_cutoff_seconds'] = $needed;
+        }
+
         if ((int) $data['entry_cutoff_seconds'] >= $round) {
-            $errors['entry_cutoff_seconds'] = 'Entries would close before the round had begun. The cut-off has to be shorter than a round.';
+            $errors['entry_cutoff_seconds'] = $this->cutoffRaised === null
+                ? 'Entries would close before the round had begun. The cut-off has to be shorter than a round.'
+                : sprintf(
+                    '%s as it is set up needs entries to close %d seconds before a round ends, and a round is only %d minutes. Make the rounds at least %d minutes, or make the game shorter.',
+                    $forGame,
+                    $needed,
+                    (int) $data['round_minutes'],
+                    intdiv($needed, 60) + 5,
+                );
         }
 
         if ($end->lessThanOrEqualTo($start)) {
@@ -556,6 +580,80 @@ class ChallengeController extends Controller
             'entry_cutoff_seconds' => (int) $data['entry_cutoff_seconds'],
             'points_table' => $table,
         ], $games];
+    }
+
+    /** [what was typed, what it was raised to, the game it was raised for], when the last save raised the cut-off. */
+    private ?array $cutoffRaised = null;
+
+    /**
+     * The entry cut-off the chosen games need, in seconds, and the name of the
+     * game that needs most. 0 when none of them asks for anything.
+     *
+     * A run is cut off 20 seconds before entries close (GameChallenge::
+     * runLimitMs), so the cut-off is what the game wants plus those 20, rounded
+     * up to a figure a person would have typed.
+     *
+     * @param  array<int, array{sort_order: int, options: array<string, mixed>}>  $games
+     * @return array{0: int, 1: string}
+     */
+    private function cutoffNeeded(array $games): array
+    {
+        $needed = 0;
+        $name = '';
+
+        foreach (Game::query()->whereIn('id', array_keys($games))->get() as $game) {
+            $definition = GameRegistry::has($game->slug) ? GameRegistry::for($game) : null;
+
+            if (! $definition instanceof WantsRunTime) {
+                continue;
+            }
+
+            $wanted = $definition->wantedRunMs($games[$game->id]['options'] ?? []);
+
+            if ($wanted <= 0) {
+                continue;
+            }
+
+            $cutoff = (int) (ceil((intdiv($wanted + 999, 1000) + 20) / 10) * 10);
+
+            if ($cutoff > $needed) {
+                $needed = $cutoff;
+                $name = $game->name;
+            }
+        }
+
+        return [$needed, $name];
+    }
+
+    /** What to tell whoever saved, when the cut-off was raised for them. */
+    private function cutoffNotice(): ?string
+    {
+        if ($this->cutoffRaised === null) {
+            return null;
+        }
+
+        [$typed, $now, $game] = $this->cutoffRaised;
+
+        return sprintf(
+            'The entry cut-off was raised from %d to %d seconds, because %s as it is set up needs runs of up to %s. New runs stop %s before each round ends.',
+            $typed,
+            $now,
+            $game,
+            self::span($now - 20),
+            self::span($now),
+        );
+    }
+
+    /** 380 becomes "6 minutes 20 seconds". */
+    private static function span(int $seconds): string
+    {
+        $minutes = intdiv($seconds, 60);
+        $rest = $seconds % 60;
+
+        return trim(
+            ($minutes > 0 ? $minutes . ($minutes === 1 ? ' minute ' : ' minutes ') : '')
+            . ($rest > 0 || $minutes === 0 ? $rest . ($rest === 1 ? ' second' : ' seconds') : ''),
+        );
     }
 
     /**
@@ -582,8 +680,31 @@ class ChallengeController extends Controller
             }
 
             $options = [];
+            $definition = GameRegistry::has($game->slug) ? GameRegistry::for($game) : null;
 
-            foreach (GameRegistry::has($game->slug) ? GameRegistry::for($game)->optionFields() : [] as $field) {
+            // Files uploaded on the form for this game go to the game first.
+            // What it answers is what the form is taken to have said: a picture
+            // just uploaded counts as ticked. Not once runs are recorded; the
+            // games are fixed by then.
+            if ($definition instanceof TakesUploads && ! ($challenge->exists && $challenge->hasAttempts())) {
+                [$posted[$game->id], $problems] = $definition->receiveUploads(
+                    is_array($posted[$game->id] ?? null) ? $posted[$game->id] : [],
+                    (array) $request->file("uploads.{$game->id}", []),
+                    $request->user(),
+                );
+
+                foreach ($problems as $key => $problem) {
+                    $errors["options.{$game->id}.{$key}"] = $problem;
+                }
+            }
+
+            foreach ($definition?->optionFields() ?? [] as $field) {
+                // An upload has no value of its own. The game has already
+                // turned the files into its other options.
+                if ($field['type'] === 'upload') {
+                    continue;
+                }
+
                 $given = $posted[$game->id][$field['key']] ?? null;
 
                 if ($field['type'] === 'checkboxes') {
@@ -603,6 +724,10 @@ class ChallengeController extends Controller
 
             $chosen[$game->id] = ['sort_order' => ($position + 1) * 10, 'options' => $options];
         }
+
+        // If the form comes back with errors, it comes back with what the games
+        // made of it: the pictures uploaded a moment ago are still ticked.
+        $request->merge(['options' => $posted]);
 
         return $chosen;
     }

@@ -39,6 +39,17 @@ class GameCatalogueSeeder extends Seeder
                 'is_active' => true,
                 'sort_order' => 10,
             ],
+            [
+                'slug' => 'puzzle',
+                'name' => 'Smart Puzzle',
+                'description' => 'One picture cut into pieces. Fastest to put it back together wins.',
+                'result_kind' => Game::TIME_ASC,
+                // Offered on the challenge form like any other game. It cannot
+                // be saved onto a challenge without a picture, and pictures are
+                // uploaded on that same form.
+                'is_active' => true,
+                'sort_order' => 20,
+            ],
         ];
     }
 }

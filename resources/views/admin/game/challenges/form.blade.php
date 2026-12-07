@@ -53,7 +53,7 @@
         @endif
 
         <form action="{{ $mode === 'create' ? route('admin.games.challenges.store') : route('admin.games.challenges.update', $challenge) }}"
-              method="POST">
+              method="POST" enctype="multipart/form-data">
             @csrf
             @if ($mode === 'edit') @method('PUT') @endif
 
@@ -136,7 +136,7 @@
                     @if ($locked)
                         <p class="{{ $fixed }}">{{ $challenge->entry_cutoff_seconds }} seconds</p>
                     @else
-                        <input type="number" id="entry_cutoff_seconds" name="entry_cutoff_seconds" required min="60" max="900" step="1"
+                        <input type="number" id="entry_cutoff_seconds" name="entry_cutoff_seconds" required min="60" max="1800" step="1"
                                value="{{ $cutoff }}" class="{{ $narrow }}">
                     @endif
 
@@ -176,6 +176,8 @@
                             <label for="game-{{ $game->id }}" class="flex items-start gap-3 cursor-pointer select-none">
                                 <input type="checkbox" id="game-{{ $game->id }}" name="games[]" value="{{ $game->id }}"
                                        @checked($on)
+                                       data-game-toggle="{{ $game->id }}"
+                                       aria-controls="game-options-{{ $game->id }}"
                                        class="mt-0.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
                                 <span>
                                     <span class="block text-sm font-semibold text-gray-900">{{ $game->name }}</span>
@@ -186,7 +188,10 @@
                             </label>
 
                             {{-- Whatever this game asks for. The form draws it and
-                                 stores the answers; only the game reads them. --}}
+                                 stores the answers; only the game reads them.
+                                 Shown only once the game is ticked: the settings
+                                 of a game that is not being played are noise. --}}
+                            <div id="game-options-{{ $game->id }}" data-game-options="{{ $game->id }}" @unless ($on) hidden @endunless>
                             @foreach ($fields[$game->id] ?? [] as $field)
                                 @php
                                     $name = "options[{$game->id}][{$field['key']}]";
@@ -200,7 +205,42 @@
                                         <p class="text-xs text-gray-500 mt-0.5">{{ $field['help'] }}</p>
                                     @endisset
 
-                                    @if ($field['type'] === 'checkboxes')
+                                    @if ($field['type'] === 'upload')
+                                        {{-- Files go to the game itself when the form is saved.
+                                             Nothing about them is kept among the options. --}}
+                                        <input type="file" name="uploads[{{ $game->id }}][{{ $field['key'] }}][]"
+                                               @if ($field['multiple'] ?? false) multiple @endif
+                                               accept="{{ $field['accept'] ?? '' }}"
+                                               class="block w-full max-w-xl mt-2 text-sm text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-600 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-blue-700 file:cursor-pointer">
+
+                                        @isset($field['confirm'])
+                                            <label class="flex items-start gap-2 mt-2.5 max-w-xl text-sm text-gray-700 cursor-pointer select-none">
+                                                <input type="checkbox" name="options[{{ $game->id }}][{{ $field['confirm']['key'] }}]" value="1"
+                                                       @checked(old("options.{$game->id}.{$field['confirm']['key']}"))
+                                                       class="mt-0.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                                <span>{{ $field['confirm']['label'] }}</span>
+                                            </label>
+                                        @endisset
+                                    @elseif ($field['type'] === 'checkboxes' && ! empty($field['images']))
+                                        {{-- Choices that are pictures are shown as pictures. --}}
+                                        <div class="flex flex-wrap gap-3 mt-2">
+                                            @foreach ($field['choices'] as $choice => $label)
+                                                <label class="w-36 cursor-pointer select-none rounded-lg border border-gray-200 bg-white p-2 hover:border-blue-400 has-[:checked]:border-blue-600 has-[:checked]:ring-2 has-[:checked]:ring-blue-500/30 transition">
+                                                    <span class="flex h-28 items-center justify-center rounded bg-gray-100 overflow-hidden">
+                                                        @isset($field['images'][$choice])
+                                                            <img src="{{ $field['images'][$choice] }}" alt="" loading="lazy" class="max-h-28 max-w-full object-contain">
+                                                        @endisset
+                                                    </span>
+                                                    <span class="flex items-start gap-2 mt-2 text-xs text-gray-800">
+                                                        <input type="checkbox" name="{{ $name }}[]" value="{{ $choice }}"
+                                                               @checked(in_array($choice, (array) $value, true))
+                                                               class="mt-0.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                                        <span class="break-words min-w-0">{{ $label }}</span>
+                                                    </span>
+                                                </label>
+                                            @endforeach
+                                        </div>
+                                    @elseif ($field['type'] === 'checkboxes')
                                         <div class="flex flex-wrap gap-x-5 gap-y-2 mt-2">
                                             @foreach ($field['choices'] as $choice => $label)
                                                 <label class="inline-flex items-center gap-2 text-sm text-gray-800 cursor-pointer select-none">
@@ -225,11 +265,18 @@
                                         <p class="text-xs text-amber-700 mt-1.5 max-w-xl">{{ $field['note'] }}</p>
                                     @endisset
 
+                                    @isset($field['link'])
+                                        <p class="text-xs mt-1.5">
+                                            <a href="{{ $field['link']['url'] }}" target="_blank" rel="noopener" class="font-semibold text-blue-700 underline hover:text-blue-900">{{ $field['link']['label'] }}</a>
+                                        </p>
+                                    @endisset
+
                                     @error($dotted)
                                         <p class="text-xs text-red-700 mt-1.5">{{ $message }}</p>
                                     @enderror
                                 </div>
                             @endforeach
+                            </div>
                         </div>
                     @endforeach
                 @endif
@@ -315,3 +362,24 @@
         </form>
     </x-admin.page-card>
 @endsection
+
+@push('scripts')
+    <script>
+        // A game's settings appear when the game is ticked and go when it is
+        // unticked. What was filled in is kept while the page is open.
+        document.querySelectorAll('[data-game-toggle]').forEach((box) => {
+            const options = document.querySelector(`[data-game-options="${box.dataset.gameToggle}"]`);
+
+            if (!options) {
+                return;
+            }
+
+            const show = () => {
+                options.hidden = !box.checked;
+            };
+
+            box.addEventListener('change', show);
+            show();
+        });
+    </script>
+@endpush
