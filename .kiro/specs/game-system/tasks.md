@@ -572,3 +572,9 @@ Selepas fasa ini kumpulan `Games` wujud dalam sidebar, dengan enam skrin kosong 
   - Selepas tugas 67 hingga 71 lulus, dan bukan sebelumnya
   - **Belum:** keputusan dan tindakan staf, selepas tugas 69 dan 70
   - _Requirements: 1.2, 12.7_
+
+- Changed after user testing: a challenge that has been opened can now be
+  deleted, with every run, replay, result and winner on it. Before, only a
+  draft could be. It needs `games.challenges.delete` and the challenge's
+  address typed on its page; the audit log keeps what was deleted. Players
+  themselves are kept.

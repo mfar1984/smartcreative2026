@@ -442,7 +442,49 @@
             </x-admin.panel>
         @endif
 
-        @if ($canDelete)
+        @if ($canDelete && ! $challenge->isDraft())
+            <x-admin.panel title="Delete" icon="trash">
+                <form action="{{ route('admin.games.challenges.destroy', $challenge) }}" method="POST" class="p-5" id="delete-challenge">
+                    @csrf
+                    @method('DELETE')
+                    <p class="text-sm text-gray-700 max-w-2xl">
+                        For a challenge that was set up wrongly or only played to try it out.
+                        Deleting removes the challenge and <strong>everything recorded on it</strong>,
+                        and none of it can be brought back:
+                    </p>
+                    <ul class="mt-3 text-sm text-gray-700 list-disc pl-5 space-y-0.5">
+                        <li>{{ $goesWith['players'] }} {{ Str::plural('player', $goesWith['players']) }} who joined (they stay signed up to the site, and are no longer on this challenge)</li>
+                        <li>{{ $goesWith['runs'] }} {{ Str::plural('run', $goesWith['runs']) }}, with {{ $goesWith['runs'] === 1 ? 'its replay' : 'their replays' }}</li>
+                        <li>{{ $goesWith['results'] }} {{ Str::plural('result', $goesWith['results']) }} on the leaderboard</li>
+                        <li>{{ $goesWith['winners'] }} {{ Str::plural('winner', $goesWith['winners']) }} and {{ $goesWith['winners'] === 1 ? 'its prize record' : 'their prize records' }}</li>
+                    </ul>
+                    @if ($challenge->isRunning())
+                        <p class="mt-3 text-sm font-semibold text-red-700 max-w-2xl">
+                            This challenge is open now. Anybody playing it at this moment loses the run they are in.
+                        </p>
+                    @endif
+                    <div class="flex flex-wrap items-end gap-3 mt-4">
+                        <div>
+                            <label for="confirm_delete" class="block text-sm font-semibold text-gray-700">
+                                Type <span class="font-mono">{{ $challenge->slug }}</span> to confirm
+                            </label>
+                            <input type="text" id="confirm_delete" name="confirm_delete" autocomplete="off" required
+                                   @error('confirm_delete') aria-invalid="true" @enderror
+                                   class="mt-1.5 w-72 max-w-full rounded-lg border @error('confirm_delete') border-red-500 @else border-gray-300 @enderror px-3.5 py-2 text-sm text-gray-900 font-mono focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/40 transition">
+                        </div>
+                        <button type="submit"
+                                class="{{ $button }} border-red-600 bg-red-600 text-white hover:bg-red-700 shadow-sm">
+                            Delete Challenge And Results
+                        </button>
+                    </div>
+                    @error('confirm_delete')
+                        <p class="text-sm text-red-700 mt-2">{{ $message }}</p>
+                    @enderror
+                </form>
+            </x-admin.panel>
+        @endif
+
+        @if ($canDelete && $challenge->isDraft())
             <form action="{{ route('admin.games.challenges.destroy', $challenge) }}" method="POST" class="mt-5 text-right"
                   onsubmit="return confirm('Delete this draft? It has never been opened, so nothing is lost but the setup.');">
                 @csrf

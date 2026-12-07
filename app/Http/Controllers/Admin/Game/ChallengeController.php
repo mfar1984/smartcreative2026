@@ -9,7 +9,11 @@ use App\Http\Controllers\Admin\Game\Concerns\ChecksGamePermission;
 use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\Game;
+use App\Models\GameAttempt;
+use App\Models\GameAttemptTrace;
 use App\Models\GameChallenge;
+use App\Models\GameRoundResult;
+use App\Models\GameWinner;
 use App\Services\AdminLogger;
 use App\Support\Games\AttemptLedger;
 use App\Support\Games\ChallengeNotReady;
@@ -22,6 +26,7 @@ use App\Support\LocalTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -175,7 +180,10 @@ class ChallengeController extends Controller
             'canUpdate' => $user->hasPermission('games.challenges.update') && ! $challenge->isClosed(),
             'canRun' => $user->hasPermission('games.challenges.run'),
             'canSeeBoard' => $user->hasPermission('games.leaderboard.view') && ! $challenge->isDraft(),
-            'canDelete' => $user->hasPermission('games.challenges.delete') && $challenge->isDraft(),
+            'canDelete' => $user->hasPermission('games.challenges.delete'),
+
+            // What deleting it would take with it, said before it is asked for.
+            'goesWith' => $challenge->isDraft() ? [] : $this->goesWith($challenge),
         ]);
     }
 
@@ -280,30 +288,105 @@ class ChallengeController extends Controller
             ->with('warning', $this->cutoffNotice());
     }
 
+    /**
+     * Delete a challenge and everything recorded on it.
+     *
+     * A draft goes at a click: it has never been opened and nothing is lost but
+     * the setup. Anything that has been opened goes too, with every run, result
+     * and winner on it, because a challenge set up wrongly and played by staff
+     * to try it is a mistake and not a record. That is asked for by typing the
+     * challenge's address, and what went is written to the audit log, since
+     * nothing of it can be brought back.
+     *
+     * The players themselves stay. They signed in to the site, not to this
+     * challenge, and may be on others.
+     */
     public function destroy(Request $request, GameChallenge $challenge): RedirectResponse
     {
         $this->need($request, 'games.challenges.delete');
 
-        // Only a draft. Anything that has been open may have been played, and a
-        // challenge with results is a record, not a mistake to tidy away.
-        if (! $challenge->isDraft()) {
-            return back()->withErrors(['challenge' => 'Only a draft can be deleted. A challenge that has been opened is kept, closed, as a record.']);
+        $draft = $challenge->isDraft();
+
+        if (! $draft && strtolower(trim((string) $request->input('confirm_delete'))) !== strtolower($challenge->slug)) {
+            return back()->withErrors(['confirm_delete' => sprintf('To delete it, type the challenge\'s address exactly: %s', $challenge->slug)]);
         }
 
         $before = $this->snapshot($challenge);
+        $lost = $draft ? [] : $this->goesWith($challenge);
         $name = $challenge->name;
+        $slug = $challenge->slug;
 
         DB::transaction(function () use ($challenge) {
+            $id = $challenge->getKey();
+
+            // In the order the foreign keys allow: what points at a run before
+            // the run, runs before the rounds they were made in.
+            GameWinner::where('game_challenge_id', $id)->delete();
+            GameRoundResult::where('game_challenge_id', $id)->delete();
+            GameAttemptTrace::whereIn('game_attempt_id', GameAttempt::where('game_challenge_id', $id)->select('id'))->delete();
+            GameAttempt::where('game_challenge_id', $id)->delete();
+
+            $challenge->enrolments()->delete();
+            $challenge->rounds()->each(fn ($round) => $round->setups()->delete());
+            $challenge->rounds()->delete();
             $challenge->games()->detach();
             $challenge->delete();
         });
 
-        AdminLogger::activity('games.challenges.delete', sprintf('Deleted the draft challenge "%s".', $name), level: AdminLogger::LEVEL_WARN);
-        AdminLogger::audit($challenge, 'challenge.deleted', $before, null);
+        // The public board answers from a short cache, by address.
+        Cache::forget('games.board.' . $slug);
+
+        if ($draft) {
+            AdminLogger::activity('games.challenges.delete', sprintf('Deleted the draft challenge "%s".', $name), level: AdminLogger::LEVEL_WARN);
+            AdminLogger::audit($challenge, 'challenge.deleted', $before, null);
+
+            return redirect()
+                ->route('admin.games.challenges.index', ['tab' => 'draft'])
+                ->with('status', sprintf('The draft "%s" is deleted.', $name));
+        }
+
+        $summary = self::summary($lost);
+
+        AdminLogger::activity(
+            'games.challenges.delete',
+            sprintf('Deleted the challenge "%s" and everything recorded on it: %s.', $name, $summary),
+            level: AdminLogger::LEVEL_WARN,
+        );
+        AdminLogger::audit($challenge, 'challenge.deleted', $before + ['deleted_with' => $lost], null);
 
         return redirect()
-            ->route('admin.games.challenges.index', ['tab' => 'draft'])
-            ->with('status', sprintf('The draft "%s" is deleted.', $name));
+            ->route('admin.games.challenges.index')
+            ->with('status', sprintf('"%s" is deleted, with %s.', $name, $summary));
+    }
+
+    /**
+     * What is recorded on a challenge and would be deleted with it.
+     *
+     * @return array{players: int, runs: int, results: int, winners: int}
+     */
+    private function goesWith(GameChallenge $challenge): array
+    {
+        $id = $challenge->getKey();
+
+        return [
+            'players' => $challenge->enrolments()->count(),
+            'runs' => GameAttempt::where('game_challenge_id', $id)->count(),
+            'results' => GameRoundResult::where('game_challenge_id', $id)->count(),
+            'winners' => GameWinner::where('game_challenge_id', $id)->count(),
+        ];
+    }
+
+    /** "3 players, 12 runs, 9 results and 1 winner". */
+    private static function summary(array $lost): string
+    {
+        $parts = [];
+
+        foreach (['players' => 'player', 'runs' => 'run', 'results' => 'result', 'winners' => 'winner'] as $key => $one) {
+            $n = (int) ($lost[$key] ?? 0);
+            $parts[] = $n . ' ' . ($n === 1 ? $one : $one . 's');
+        }
+
+        return implode(', ', array_slice($parts, 0, -1)) . ' and ' . end($parts);
     }
 
     /* ---------------------------------------------------------------------

@@ -540,7 +540,8 @@ class ChallengeRunTest extends GamesTestCase
         $this->put(route('admin.games.challenges.update', $challenge), $this->challengeForm(['name' => 'Another Name']))
             ->assertSessionHasErrors('challenge');
 
-        $this->delete(route('admin.games.challenges.destroy', $challenge))->assertSessionHasErrors('challenge');
+        // Deleting is still possible, and only on purpose: by typing its address.
+        $this->delete(route('admin.games.challenges.destroy', $challenge))->assertSessionHasErrors('confirm_delete');
 
         $challenge->refresh();
 

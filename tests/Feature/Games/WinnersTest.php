@@ -680,4 +680,81 @@ class WinnersTest extends GamesTestCase
             ->assertJsonPath('last_round.provisional', false)
             ->assertJsonPath('last_round.places.0.name', 'Badrul');
     }
+
+    /* ---------------------------------------------------------------------
+     | Deleting a challenge that has been played
+     * ------------------------------------------------------------------ */
+
+    public function test_a_played_challenge_is_deleted_with_everything_recorded_on_it(): void
+    {
+        [$challenge, $who] = $this->twoRoundsPlayed();
+        $this->book()->confirm($this->round($challenge, 1), $this->staff(), now());
+
+        // One run driven for real, so that there is a replay to go as well.
+        $this->joined($challenge);
+        $this->driveRun($challenge)->assertOk();
+
+        // And another challenge beside it, which is nobody's business here.
+        $other = $this->opened(['name' => 'The Other One', 'slug' => 'the-other-one']);
+        $kept = $this->recordRun($other, $who['aina'], 1, 90000, '10:30:00');
+
+        $id = $challenge->id;
+        $players = GamePlayer::count();
+
+        $this->assertSame(7, \App\Models\GameAttempt::where('game_challenge_id', $id)->count());
+        $this->assertGreaterThan(0, \App\Models\GameRoundResult::where('game_challenge_id', $id)->count());
+        $this->assertGreaterThan(0, GameWinner::where('game_challenge_id', $id)->count());
+        $this->assertSame(1, \App\Models\GameAttemptTrace::count());
+
+        $this->actingAs($this->staff());
+
+        // The page says what would go before it is asked for.
+        $this->get(route('admin.games.challenges.show', $challenge))
+            ->assertOk()
+            ->assertSee('Delete Challenge And Results')
+            ->assertSee('7 runs');
+
+        // Not without the address typed.
+        $this->delete(route('admin.games.challenges.destroy', $challenge), ['confirm_delete' => 'yes'])
+            ->assertSessionHasErrors('confirm_delete');
+        $this->assertSame(7, \App\Models\GameAttempt::where('game_challenge_id', $id)->count());
+
+        $this->delete(route('admin.games.challenges.destroy', $challenge), ['confirm_delete' => $challenge->slug])
+            ->assertRedirect(route('admin.games.challenges.index'))
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('status', fn (string $status) => str_contains($status, '7 runs'));
+
+        $this->assertNull(GameChallenge::find($id));
+        $this->assertSame(0, \App\Models\GameAttempt::where('game_challenge_id', $id)->count());
+        $this->assertSame(0, \App\Models\GameRoundResult::where('game_challenge_id', $id)->count());
+        $this->assertSame(0, GameWinner::where('game_challenge_id', $id)->count());
+        $this->assertSame(0, \App\Models\GameAttemptTrace::count());
+        $this->assertSame(0, GameRound::where('game_challenge_id', $id)->count());
+        $this->assertSame(0, \App\Models\GameEnrolment::where('game_challenge_id', $id)->count());
+
+        // The people stay, and so does everything on the other challenge.
+        $this->assertSame($players, GamePlayer::count());
+        $this->assertNotNull($kept->fresh());
+        $this->assertNotNull($other->fresh());
+        $this->assertGreaterThan(0, $other->rounds()->count());
+
+        // Gone from the public site, and written down by whom.
+        $this->get('/games/' . $challenge->slug)->assertNotFound();
+
+        $log = ActivityLog::where('action', 'games.challenges.delete')->latest('id')->firstOrFail();
+        $this->assertSame('warn', $log->level);
+        $this->assertStringContainsString('7 runs', $log->description);
+    }
+
+    public function test_somebody_who_may_not_delete_challenges_cannot_delete_one(): void
+    {
+        [$challenge] = $this->twoRoundsPlayed();
+
+        $this->actingAs($this->userWithRole('game-marshal'));
+
+        $this->delete(route('admin.games.challenges.destroy', $challenge), ['confirm_delete' => $challenge->slug])
+            ->assertForbidden();
+
+        $this->assertNotNull(GameChallenge::find($challenge->id));
+    }
 }

@@ -450,7 +450,7 @@ class ChallengeFormTest extends GamesTestCase
         $this->assertSame(1, GameChallenge::count());
     }
 
-    public function test_a_draft_can_be_deleted_and_an_opened_challenge_cannot(): void
+    public function test_a_draft_is_deleted_at_a_click_and_an_opened_challenge_only_by_typing_its_address(): void
     {
         $draft = $this->draft(['slug' => 'throwaway']);
 
@@ -463,9 +463,18 @@ class ChallengeFormTest extends GamesTestCase
 
         $open = $this->opened();
 
-        $this->delete(route('admin.games.challenges.destroy', $open))->assertSessionHasErrors('challenge');
+        // Opened, so it may have been played: not at a click.
+        $this->delete(route('admin.games.challenges.destroy', $open))->assertSessionHasErrors('confirm_delete');
+        $this->delete(route('admin.games.challenges.destroy', $open), ['confirm_delete' => 'something-else'])
+            ->assertSessionHasErrors('confirm_delete');
 
         $this->assertNotNull(GameChallenge::find($open->id));
+
+        $this->delete(route('admin.games.challenges.destroy', $open), ['confirm_delete' => $open->slug])
+            ->assertRedirect(route('admin.games.challenges.index'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertNull(GameChallenge::find($open->id));
     }
 
     public function test_the_list_files_each_challenge_under_its_tab(): void
