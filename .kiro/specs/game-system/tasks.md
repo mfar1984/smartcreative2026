@@ -578,3 +578,9 @@ Selepas fasa ini kumpulan `Games` wujud dalam sidebar, dengan enam skrin kosong 
   draft could be. It needs `games.challenges.delete` and the challenge's
   address typed on its page; the audit log keeps what was deleted. Players
   themselves are kept.
+
+- Changed after user testing: a player can now be deleted outright from their
+  page, with their runs, replays, results, prize records and sign-in codes.
+  Before, a player could only be banned or anonymised. It uses
+  `games.players.ban`, wants DELETE typed, and works out again the settled
+  rounds the player was ranked in.

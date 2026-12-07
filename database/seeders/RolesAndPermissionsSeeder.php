@@ -233,7 +233,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'Players' => [
                 'view' => ['games.players.view', 'View players'],
                 'update' => ['games.players.update', 'Edit a player'],
-                'ban' => ['games.players.ban', 'Ban or anonymise a player'],
+                'ban' => ['games.players.ban', 'Ban, anonymise or delete a player'],
                 'export' => ['games.players.export', 'Export players and their e-mail addresses'],
                 'pass' => ['games.players.pass', 'Issue a booth pass'],
             ],

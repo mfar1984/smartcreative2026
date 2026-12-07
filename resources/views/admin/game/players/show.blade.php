@@ -372,5 +372,59 @@
                 </form>
             </x-admin.panel>
         @endif
+
+        @if ($canBan)
+            <x-admin.panel title="Delete" icon="trash">
+                <form action="{{ route('admin.games.players.destroy', $player) }}" method="POST" class="p-5">
+                    @csrf
+                    @method('DELETE')
+                    <p class="text-sm text-gray-700 max-w-2xl">
+                        For an account that should not be here: one made to try the games, or signed
+                        in with the wrong address. The player is removed with
+                        <strong>everything recorded for them</strong>, and none of it can be brought back:
+                    </p>
+                    <ul class="mt-3 text-sm text-gray-700 list-disc pl-5 space-y-0.5">
+                        <li>{{ $goesWith['challenges'] }} {{ Str::plural('challenge', $goesWith['challenges']) }} joined</li>
+                        <li>{{ $goesWith['runs'] }} {{ Str::plural('run', $goesWith['runs']) }}, with {{ $goesWith['runs'] === 1 ? 'its replay' : 'their replays' }}</li>
+                        <li>{{ $goesWith['results'] }} {{ Str::plural('result', $goesWith['results']) }} on leaderboards</li>
+                        <li>{{ $goesWith['winners'] }} {{ Str::plural('prize record', $goesWith['winners']) }}</li>
+                    </ul>
+                    @if ($goesWith['results'] > 0)
+                        <p class="mt-3 text-sm text-amber-800 max-w-2xl">
+                            Rounds they were ranked in are worked out again without them, so the
+                            players behind them move up a place.
+                        </p>
+                    @endif
+                    @if ($goesWith['winners'] > 0)
+                        <p class="mt-3 text-sm font-semibold text-red-700 max-w-2xl">
+                            A prize is recorded for this player. Deleting them removes that record too.
+                        </p>
+                    @endif
+                    @if ($player->marketing_consent)
+                        <p class="text-sm text-amber-800 max-w-2xl mt-3">
+                            They agreed to marketing, so they are also in Campaign Contacts. That list is
+                            kept separately: remove them there as well.
+                        </p>
+                    @endif
+
+                    <div class="flex flex-wrap items-end gap-3 mt-4">
+                        <div>
+                            <label for="confirm_delete" class="block text-sm font-semibold text-gray-700">
+                                Type <span class="font-mono">DELETE</span> to confirm
+                            </label>
+                            <input type="text" id="confirm_delete" name="confirm_delete" autocomplete="off" required
+                                   @error('confirm_delete') aria-invalid="true" @enderror
+                                   class="mt-1.5 w-64 max-w-full font-mono {{ $input }}">
+                        </div>
+                        <button type="submit" class="{{ $button }} border-red-600 bg-red-600 text-white hover:bg-red-700 shadow-sm">
+                            Delete This Player
+                        </button>
+                    </div>
+                    @error('confirm_delete')
+                        <p class="text-sm text-red-700 mt-2">{{ $message }}</p>
+                    @enderror
+                </form>
+            </x-admin.panel>
+        @endif
     </x-admin.page-card>
 @endsection

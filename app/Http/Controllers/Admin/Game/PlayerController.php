@@ -6,9 +6,13 @@ use App\Http\Controllers\Admin\Game\Concerns\ChecksGamePermission;
 use App\Http\Controllers\Controller;
 use App\Games\GameRegistry;
 use App\Models\GameAttempt;
+use App\Models\GameAttemptTrace;
 use App\Models\GameEnrolment;
 use App\Models\GameLoginCode;
 use App\Models\GamePlayer;
+use App\Models\GameRound;
+use App\Models\GameRoundResult;
+use App\Models\GameWinner;
 use App\Services\AdminLogger;
 use App\Services\Games\PlayerLoginCodes;
 use App\Support\Games\GameSettings;
@@ -165,6 +169,9 @@ class PlayerController extends Controller
 
             'canUpdate' => $user->hasPermission('games.players.update') && ! $player->isAnonymised(),
             'canBan' => $user->hasPermission('games.players.ban'),
+
+            // What deleting them would take with them, said before it is asked for.
+            'goesWith' => $this->goesWith($player),
             'enabled' => GameSettings::enabled(),
             'canSeeSettings' => $user->hasPermission('games.settings.view'),
         ]);
@@ -338,6 +345,92 @@ class PlayerController extends Controller
             'status',
             'The player is anonymised. Their results stay, under a number. If they also agreed to marketing, remove them from Campaign Contacts as well: that list is kept separately.',
         );
+    }
+
+    /**
+     * Delete a player and everything recorded for them.
+     *
+     * For an account that should not be there: one staff made to try the games,
+     * or one signed in with the wrong address. Unlike anonymising, nothing is
+     * kept: their runs, results and any prize recorded for them go too, and the
+     * settled rounds they were ranked in are worked out again without them, so
+     * whoever was behind them moves up.
+     *
+     * The same permission as banning and anonymising: each decides whether a
+     * person takes part at all. It cannot be undone, which is why it wants the
+     * word typed.
+     */
+    public function destroy(Request $request, GamePlayer $player, PlayerLoginCodes $codes, RoundSettler $settler): RedirectResponse
+    {
+        $this->need($request, 'games.players.ban');
+
+        if (strtoupper(trim((string) $request->input('confirm_delete'))) !== 'DELETE') {
+            return back()->withErrors(['confirm_delete' => 'To go ahead, type DELETE in the box. This cannot be undone.']);
+        }
+
+        $id = $player->getKey();
+        $lost = $this->goesWith($player);
+        $email = $player->email;
+
+        // Asked before their runs go, since the runs are how the rounds are found.
+        $rounds = GameRound::query()
+            ->whereNotNull('settled_at')
+            ->whereIn('id', GameAttempt::where('game_player_id', $id)->select('game_round_id'))
+            ->orderBy('id')
+            ->get();
+
+        DB::transaction(function () use ($player, $codes, $email, $id) {
+            if ($email !== null) {
+                $codes->forget($email);
+            }
+
+            // In the order the foreign keys allow.
+            GameWinner::where('game_player_id', $id)->delete();
+            GameRoundResult::where('game_player_id', $id)->delete();
+            GameAttemptTrace::whereIn('game_attempt_id', GameAttempt::where('game_player_id', $id)->select('id'))->delete();
+            GameAttempt::where('game_player_id', $id)->delete();
+            GameEnrolment::where('game_player_id', $id)->delete();
+
+            $player->delete();
+        });
+
+        $redone = 0;
+
+        foreach ($rounds as $round) {
+            $redone += $settler->resettle($round) ? 1 : 0;
+        }
+
+        $summary = sprintf(
+            '%d %s, %d %s and %d %s',
+            $lost['challenges'], $lost['challenges'] === 1 ? 'challenge' : 'challenges',
+            $lost['runs'], $lost['runs'] === 1 ? 'run' : 'runs',
+            $lost['winners'], $lost['winners'] === 1 ? 'prize record' : 'prize records',
+        );
+
+        // As with anonymising: the log says THAT it was done and to which
+        // numbered player, and does not keep the address that was just removed.
+        AdminLogger::activity('games.players.delete', sprintf('Deleted game player #%d, with %s.', $id, $summary), level: AdminLogger::LEVEL_WARN);
+        AdminLogger::audit($player, 'player.delete', ['deleted' => false, 'deleted_with' => $lost], ['deleted' => true]);
+
+        return redirect()->route('admin.games.players.index')
+            ->with('status', sprintf('The player is deleted, with %s.', $summary) . $this->redone($redone));
+    }
+
+    /**
+     * What is recorded for a player and would be deleted with them.
+     *
+     * @return array{challenges: int, runs: int, results: int, winners: int}
+     */
+    private function goesWith(GamePlayer $player): array
+    {
+        $id = $player->getKey();
+
+        return [
+            'challenges' => GameEnrolment::where('game_player_id', $id)->count(),
+            'runs' => GameAttempt::where('game_player_id', $id)->count(),
+            'results' => GameRoundResult::where('game_player_id', $id)->count(),
+            'winners' => GameWinner::where('game_player_id', $id)->count(),
+        ];
     }
 
     /* ---------------------------------------------------------------------

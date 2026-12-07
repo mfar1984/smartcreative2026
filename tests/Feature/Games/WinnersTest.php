@@ -757,4 +757,86 @@ class WinnersTest extends GamesTestCase
 
         $this->assertNotNull(GameChallenge::find($challenge->id));
     }
+
+    /* ---------------------------------------------------------------------
+     | Deleting a player
+     * ------------------------------------------------------------------ */
+
+    public function test_a_player_is_deleted_with_their_runs_and_the_rounds_are_ranked_again(): void
+    {
+        [$challenge, $who] = $this->twoRoundsPlayed();
+        $this->book()->confirm($this->round($challenge, 1), $this->staff(), now());
+
+        $aina = $who['aina'];
+        $id = $aina->id;
+
+        $this->assertSame(1, \App\Models\GameRoundResult::where('game_round_id', $this->round($challenge, 1)->id)->where('game_player_id', $id)->value('rank'));
+        $this->assertGreaterThan(0, GameWinner::where('game_player_id', $id)->count());
+
+        $this->actingAs($this->staff());
+
+        $this->get(route('admin.games.players.show', $aina))
+            ->assertOk()
+            ->assertSee('Delete This Player')
+            ->assertSee('2 runs')
+            ->assertSee('A prize is recorded for this player.');
+
+        // Not without the word typed.
+        $this->delete(route('admin.games.players.destroy', $aina), ['confirm_delete' => 'yes'])
+            ->assertSessionHasErrors('confirm_delete');
+        $this->assertNotNull(GamePlayer::find($id));
+
+        $this->delete(route('admin.games.players.destroy', $aina), ['confirm_delete' => 'delete'])
+            ->assertRedirect(route('admin.games.players.index'))
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('status', fn (string $status) => str_contains($status, '2 runs')
+                && str_contains($status, '2 settled rounds were worked out again'));
+
+        $this->assertNull(GamePlayer::find($id));
+        $this->assertSame(0, \App\Models\GameAttempt::where('game_player_id', $id)->count());
+        $this->assertSame(0, \App\Models\GameRoundResult::where('game_player_id', $id)->count());
+        $this->assertSame(0, GameWinner::where('game_player_id', $id)->count());
+        $this->assertSame(0, \App\Models\GameEnrolment::where('game_player_id', $id)->count());
+
+        // Whoever was behind them moves up, in both rounds; nobody else is lost.
+        foreach ([1, 2] as $sequence) {
+            $round = $this->round($challenge, $sequence);
+
+            $this->assertSame(1, \App\Models\GameRoundResult::where('game_round_id', $round->id)->where('game_player_id', $who['badrul']->id)->value('rank'));
+            $this->assertSame(2, \App\Models\GameRoundResult::where('game_round_id', $round->id)->where('game_player_id', $who['chong']->id)->value('rank'));
+        }
+
+        $this->assertSame(4, \App\Models\GameAttempt::where('game_challenge_id', $challenge->id)->count());
+
+        // Written down, without the address that has just been removed.
+        $log = ActivityLog::where('action', 'games.players.delete')->latest('id')->firstOrFail();
+        $this->assertSame('warn', $log->level);
+        $this->assertStringContainsString('#' . $id, $log->description);
+        $this->assertStringNotContainsString('@', $log->description);
+    }
+
+    public function test_a_player_who_never_played_is_deleted_and_can_sign_in_afresh(): void
+    {
+        $player = $this->player(['display_name' => 'Tester', 'email' => 'tester@example.test']);
+
+        $this->actingAs($this->staff());
+
+        $this->delete(route('admin.games.players.destroy', $player), ['confirm_delete' => 'DELETE'])
+            ->assertRedirect(route('admin.games.players.index'))
+            ->assertSessionHas('status', fn (string $status) => str_contains($status, '0 runs'));
+
+        $this->assertNull(GamePlayer::find($player->id));
+        $this->assertSame(0, GamePlayer::where('email', 'tester@example.test')->count());
+    }
+
+    public function test_somebody_who_may_not_ban_players_cannot_delete_one(): void
+    {
+        $player = $this->player(['display_name' => 'Tester']);
+
+        $this->actingAs($this->userWithRole('game-marshal'));
+
+        $this->delete(route('admin.games.players.destroy', $player), ['confirm_delete' => 'DELETE'])->assertForbidden();
+
+        $this->assertNotNull(GamePlayer::find($player->id));
+    }
 }

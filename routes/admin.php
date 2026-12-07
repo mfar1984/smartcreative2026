@@ -1111,6 +1111,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
                     ->middleware('permission:games.players.ban')->name("players.{$action}");
             }
 
+            // And so is deleting one outright, with everything recorded for them.
+            Route::delete('players/{player}', [GamePlayerController::class, 'destroy'])
+                ->middleware('permission:games.players.ban')->name('players.destroy');
+
             Route::get('catalogue', [GameCatalogueController::class, 'index'])
                 ->middleware('permission:games.catalogue.view')->name('catalogue.index');
             Route::put('catalogue/{game}', [GameCatalogueController::class, 'update'])
