@@ -17,12 +17,22 @@ use Illuminate\Mail\Mailables\Envelope;
  *
  * No SerializesModels and no model: the digits are a plain string that exists
  * for the length of the request.
+ *
+ * When the person was on their way to a challenge, the message also carries
+ * the way back to it: its name, a link, and its join code if they arrived
+ * holding the right one. The join code is needed to join, and a session does
+ * not always survive the trip to the inbox: the message is often opened in
+ * another browser, where nothing is remembered. The join code is only ever
+ * put here for somebody who already had it.
  */
 class GameSignInCode extends Mailable
 {
     public function __construct(
         public string $code,
         public int $validMinutes,
+        public ?string $challengeName = null,
+        public ?string $challengeUrl = null,
+        public ?string $joinCode = null,
     ) {
     }
 

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Games;
 
+use App\Mail\GameSignInCode;
 use App\Models\CampaignContact;
 use App\Models\GameChallenge;
 use App\Models\GameEnrolment;
@@ -305,6 +306,85 @@ class PlayerEnrolTest extends GamesTestCase
         $this->join($challenge)->assertSessionHasNoErrors();
 
         $this->assertSame(1, GameEnrolment::count());
+    }
+
+    public function test_the_sign_in_message_carries_the_way_back_and_the_join_code(): void
+    {
+        $challenge = $this->opened();
+        auth()->logout();
+
+        $this->scan($challenge, 'booth1');
+        $this->get(route('games.join', ['challenge' => $challenge->slug]));
+        $this->post(route('games.join.send'), ['email' => 'aina@example.test']);
+
+        $link = route('games.challenge', ['challenge' => $challenge, 'code' => 'BOOTH1']);
+
+        Mail::assertSent(GameSignInCode::class, fn (GameSignInCode $mail) => $mail->challengeName === $challenge->name
+            && $mail->challengeUrl === $link
+            && $mail->joinCode === 'BOOTH1');
+
+        $html = Mail::sent(GameSignInCode::class)->last()->render();
+
+        $this->assertStringContainsString(e($link), $html);
+        $this->assertStringContainsString('Join code', $html);
+        $this->assertStringContainsString('BOOTH1', $html);
+    }
+
+    public function test_the_link_in_the_message_works_in_a_browser_that_remembers_nothing(): void
+    {
+        $challenge = $this->opened();
+        auth()->logout();
+
+        $this->scan($challenge);
+        $this->get(route('games.join', ['challenge' => $challenge->slug]));
+        $this->post(route('games.join.send'), ['email' => 'aina@example.test']);
+
+        $mail = Mail::sent(GameSignInCode::class)->last();
+
+        // The message is opened somewhere else: no session, nobody signed in.
+        $this->flushSession();
+
+        $this->get($mail->challengeUrl)->assertRedirect(route('games.challenge', $challenge));
+        $this->get(route('games.join', ['challenge' => $challenge->slug]));
+        $this->post(route('games.join.send'), ['email' => 'aina@example.test'])->assertRedirect(route('games.verify'));
+        $this->post(route('games.verify.check'), ['code' => $mail->code])->assertRedirect(route('games.me'));
+        $this->put(route('games.me.update'), ['display_name' => 'Aina'])->assertRedirect(route('games.challenge', $challenge));
+
+        $this->get(route('games.challenge', $challenge))->assertDontSee('name="join_code"', false);
+        $this->join($challenge)->assertSessionHasNoErrors();
+
+        $this->assertSame(1, GameEnrolment::count());
+    }
+
+    public function test_the_message_tells_nobody_a_join_code_they_did_not_have(): void
+    {
+        $challenge = $this->opened();
+        auth()->logout();
+
+        // A guess on the link, and then no code at all.
+        $this->scan($challenge, 'GUESS');
+        $this->get(route('games.join', ['challenge' => $challenge->slug]));
+        $this->post(route('games.join.send'), ['email' => 'aina@example.test']);
+
+        $mail = Mail::sent(GameSignInCode::class)->last();
+
+        $this->assertNull($mail->joinCode);
+        $this->assertSame(route('games.challenge', $challenge), $mail->challengeUrl);
+        $this->assertStringNotContainsString('BOOTH1', $mail->render());
+    }
+
+    public function test_a_sign_in_that_is_for_no_challenge_sends_the_code_alone(): void
+    {
+        $this->opened();
+        auth()->logout();
+
+        $this->post(route('games.join.send'), ['email' => 'aina@example.test']);
+
+        $mail = Mail::sent(GameSignInCode::class)->last();
+
+        $this->assertNull($mail->challengeUrl);
+        $this->assertNull($mail->joinCode);
+        $this->assertStringNotContainsString('Join code', $mail->render());
     }
 
     public function test_without_the_code_the_form_asks_for_it_and_joining_is_refused(): void

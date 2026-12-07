@@ -3,6 +3,7 @@
 namespace App\Services\Games;
 
 use App\Mail\GameSignInCode;
+use App\Models\GameChallenge;
 use App\Models\GameLoginCode;
 use App\Models\GamePlayer;
 use App\Models\User;
@@ -59,10 +60,15 @@ class PlayerLoginCodes
      * exist to stop a stranger making this site mail people, and a booth pass
      * mails nobody.
      *
+     * With `$for`, the e-mail also carries a link back to that challenge, and
+     * with `$joinCode` the challenge's join code, on the link and in words.
+     * The join code is checked here and left out unless it is the right one,
+     * so this never tells anybody a code they did not already have.
+     *
      * @throws LoginCodeRefused  by our own limits; says when to try again
      * @throws LoginCodeNotSent  the mail could not be handed over
      */
-    public function issue(string $email, ?User $issuedBy = null): IssuedLoginCode
+    public function issue(string $email, ?User $issuedBy = null, ?GameChallenge $for = null, ?string $joinCode = null): IssuedLoginCode
     {
         $email = GamePlayer::normaliseEmail($email);
         $ip = Request::ip();
@@ -111,7 +117,7 @@ class PlayerLoginCodes
         try {
             MailSettings::apply();
 
-            Mail::to($email)->send(new GameSignInCode($digits, GameSettings::codeTtlMinutes()));
+            Mail::to($email)->send($this->message($digits, $for, $joinCode));
         } catch (\Throwable $e) {
             /*
              | Nobody received this one, so it must not sit there holding the
@@ -221,6 +227,26 @@ class PlayerLoginCodes
     /* ---------------------------------------------------------------------
      | Internals
      * ------------------------------------------------------------------ */
+
+    private function message(string $digits, ?GameChallenge $for, ?string $joinCode): GameSignInCode
+    {
+        if ($for === null) {
+            return new GameSignInCode($digits, GameSettings::codeTtlMinutes());
+        }
+
+        // Written as the challenge has it, whatever capitals it was typed in.
+        $held = $for->needsJoinCode() && $joinCode !== null && $for->acceptsJoinCode($joinCode)
+            ? $for->join_code
+            : null;
+
+        return new GameSignInCode(
+            $digits,
+            GameSettings::codeTtlMinutes(),
+            $for->name,
+            route('games.challenge', ['challenge' => $for] + ($held !== null ? ['code' => $held] : [])),
+            $held,
+        );
+    }
 
     /**
      * Six digits, from the cryptographic generator.

@@ -63,8 +63,16 @@ class SignInController extends Controller
 
         $email = GamePlayer::normaliseEmail($data['email']);
 
+        // The challenge they came for goes in the message with its join code,
+        // so the way back does not depend on this browser remembering it.
+        $challenge = PlayerSession::challengeInMind($request);
+
         try {
-            $codes->issue($email);
+            $codes->issue(
+                $email,
+                for: $challenge,
+                joinCode: $challenge !== null ? PlayerSession::joinCodeFor($request, $challenge) : null,
+            );
         } catch (LoginCodeRefused $refusal) {
             // Asked twice in a row. The first code is still good, so take them
             // to where it is entered and say when another can be had.

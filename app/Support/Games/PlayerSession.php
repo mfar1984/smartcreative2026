@@ -8,20 +8,23 @@ use Illuminate\Http\Request;
 /**
  * The few things a visitor's session holds on the way to playing.
  *
- * Three values, each with one writer and one reader, kept here so the key names
- * are written once:
+ * A few values, kept here so the key names are written once:
  *
  *   - where they were going when they were asked to sign in;
  *   - the address a sign-in code was just sent to, so the next screen need only
  *     ask for the code;
  *   - the join code a QR link carried, for each challenge it was carried to, so
- *     nobody has to type it.
+ *     nobody has to type it;
+ *   - which challenge they came for, so the sign-in e-mail can carry a link
+ *     back to it. A session does not always last from the QR code to the
+ *     Join button: the e-mail is often opened in another browser.
  */
 final class PlayerSession
 {
     private const DESTINATION = 'games.destination';
     private const PENDING_EMAIL = 'games.pending_email';
     private const JOIN_CODES = 'games.join_codes';
+    private const CHALLENGE = 'games.challenge';
 
     /* ---------------------------------------------------------------------
      | Where they were going
@@ -46,6 +49,24 @@ final class PlayerSession
     public static function rememberChallenge(Request $request, GameChallenge $challenge): void
     {
         $request->session()->put(self::DESTINATION, route('games.challenge', $challenge));
+        $request->session()->put(self::CHALLENGE, $challenge->getKey());
+    }
+
+    /**
+     * The challenge this visitor came for, if they came for one and it is
+     * still there to be played.
+     */
+    public static function challengeInMind(Request $request): ?GameChallenge
+    {
+        $id = $request->session()->get(self::CHALLENGE);
+
+        if (! is_int($id) && ! (is_string($id) && ctype_digit($id))) {
+            return null;
+        }
+
+        $challenge = GameChallenge::find((int) $id);
+
+        return $challenge?->isPublic() ? $challenge : null;
     }
 
     /** Where to send them now, forgetting it: asked for once, used once. */
@@ -107,6 +128,7 @@ final class PlayerSession
     public static function carryJoinCode(Request $request, GameChallenge $challenge, string $code): void
     {
         $request->session()->put(self::JOIN_CODES . '.' . $challenge->getKey(), mb_substr(trim($code), 0, 40));
+        $request->session()->put(self::CHALLENGE, $challenge->getKey());
     }
 
     public static function joinCodeFor(Request $request, GameChallenge $challenge): ?string
