@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Tournament;
 use App\Models\TournamentStage;
 use App\Services\AdminLogger;
+use App\Models\TournamentMatch;
 use App\Models\TournamentMatchEntrant;
 use App\Support\Tournament\Draw\DrawFactory;
 use App\Support\Tournament\StageAdvancer;
@@ -63,6 +64,100 @@ class StageController extends Controller
         ));
 
         return back()->with('status', sprintf('Stage %s added. Generate its draw when the seeds are ready.', $stage->name));
+    }
+
+    /**
+     * Correct a stage after it was added.
+     *
+     * How many go through can be put right at any time, even with every match
+     * played: it decides nothing about the fixtures, only where the line is drawn
+     * under the table. The size of a lobby and the number of matches are what the
+     * fixtures were written from, so those are open only until the draw is made.
+     */
+    public function update(
+        Request $request,
+        Tournament $tournament,
+        TournamentStage $stage,
+        StandingsCalculator $calculator,
+        StageAdvancer $advancer,
+    ) {
+        $this->assertOwnership($tournament, $stage);
+
+        if ($tournament->isPublished()) {
+            return back()->withErrors(['stage' => 'The results are published, so its stages can no longer be changed.']);
+        }
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'advance_count' => ['required', 'integer', 'min:0', 'max:512'],
+            'match_count' => ['nullable', 'integer', 'min:1', 'max:32'],
+            'lobby_capacity' => ['nullable', 'integer', 'min:2', 'max:128'],
+        ]);
+
+        $before = $stage->only(['name', 'advance_count', 'match_count', 'lobby_capacity']);
+        $cutMoved = (int) $data['advance_count'] !== (int) $stage->advance_count;
+
+        $next = $tournament->stages()
+            ->where('sequence', '>', $stage->sequence)
+            ->orderBy('sequence')
+            ->first();
+
+        // Results in the next stage were earned by the field the old cut sent there.
+        if ($cutMoved && $next !== null && $next->matches()
+            ->whereIn('status', [TournamentMatch::STATUS_COMPLETED, TournamentMatch::STATUS_WALKOVER])
+            ->whereNotNull('scored_at')
+            ->exists()) {
+            return back()->withErrors(['stage' => sprintf(
+                '%s already has results, so how many advance from %s cannot be changed.',
+                $next->name,
+                $stage->name,
+            )]);
+        }
+
+        $changes = ['name' => $data['name'], 'advance_count' => (int) $data['advance_count']];
+
+        if (! $stage->hasDraw()) {
+            $changes['match_count'] = $data['match_count'] ?? $stage->match_count;
+            $changes['lobby_capacity'] = $data['lobby_capacity'] ?? null;
+        }
+
+        $stage->update($changes);
+
+        $notice = sprintf('Stage %s saved.', $stage->name);
+
+        if ($cutMoved && $stage->hasDraw()) {
+            $calculator->recalculate($tournament->fresh());
+
+            if ($next?->hasDraw()) {
+                // Its fixtures name the old field. Generating again reads the new one.
+                $notice .= sprintf(' %s was drawn before this change: discard its draw and generate it again.', $next->name);
+            } elseif ($next !== null && $stage->isPlayedOut()) {
+                $advancer->syncQualifiers($stage->fresh());
+            }
+
+            if ($stage->advance_count > 0) {
+                $through = $tournament->standings()
+                    ->where('tournament_stage_id', $stage->id)
+                    ->where('advances', true)
+                    ->count();
+
+                $notice .= sprintf(
+                    ' On the table as it stands, %d %s through.',
+                    $through,
+                    $through === 1 ? 'team goes' : 'teams go',
+                );
+            }
+        }
+
+        AdminLogger::activity('tournaments.update', sprintf(
+            'Edited stage %s of tournament %s.',
+            $stage->name,
+            $tournament->name,
+        ));
+
+        AdminLogger::audit($tournament, 'tournament.stage_updated', $before, $stage->only(array_keys($before)));
+
+        return back()->with('status', $notice);
     }
 
     public function destroy(Tournament $tournament, TournamentStage $stage)

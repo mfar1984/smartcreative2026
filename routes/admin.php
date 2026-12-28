@@ -1007,6 +1007,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
             // its own permission: one press writes every fixture in the bracket.
             Route::post('{tournament}/stages', [StageController::class, 'store'])
                 ->middleware('permission:tournaments.update')->name('stages.store');
+            Route::put('{tournament}/stages/{stage}', [StageController::class, 'update'])
+                ->middleware('permission:tournaments.update')->name('stages.update');
             Route::delete('{tournament}/stages/{stage}', [StageController::class, 'destroy'])
                 ->middleware('permission:tournaments.update')->name('stages.destroy');
             Route::post('{tournament}/stages/{stage}/generate', [StageController::class, 'generate'])

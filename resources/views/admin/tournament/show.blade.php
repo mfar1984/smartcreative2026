@@ -436,6 +436,56 @@
                                     {{ $stage->refusal ?? 'Ready to draw.' }}
                                 </p>
                             @endif
+
+                            @if ($canUpdate && ! $tournament->isPublished())
+                                @php $isLobby = $stage->type === \App\Models\TournamentStage::TYPE_LOBBY; @endphp
+                                <details class="border-t border-gray-100">
+                                    <summary class="px-5 py-3 text-sm font-semibold text-blue-700 cursor-pointer hover:underline">Edit Stage</summary>
+                                    <form action="{{ route('admin.tournaments.stages.update', [$tournament, $stage]) }}" method="POST"
+                                          class="flex flex-wrap items-end gap-4 px-5 pb-5">
+                                        @csrf
+                                        @method('PUT')
+                                        <div>
+                                            <label for="edit-name-{{ $stage->id }}" class="block text-xs font-semibold text-gray-700 mb-1">Name</label>
+                                            <input type="text" id="edit-name-{{ $stage->id }}" name="name" required maxlength="120" value="{{ $stage->name }}"
+                                                   class="w-56 max-w-full rounded-lg border border-gray-300 px-3.5 py-2 text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/40 transition">
+                                        </div>
+                                        <div>
+                                            <label for="edit-advance-{{ $stage->id }}" class="block text-xs font-semibold text-gray-700 mb-1">
+                                                How many advance from each {{ $isLobby ? 'lobby' : 'group' }}
+                                            </label>
+                                            <input type="number" id="edit-advance-{{ $stage->id }}" name="advance_count" required min="0" max="512" value="{{ $stage->advance_count }}"
+                                                   class="w-32 rounded-lg border border-gray-300 px-3.5 py-2 text-sm tabular-nums focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/40 transition">
+                                        </div>
+                                        @unless ($stage->hasDraw())
+                                            <div>
+                                                <label for="edit-count-{{ $stage->id }}" class="block text-xs font-semibold text-gray-700 mb-1">
+                                                    {{ $isLobby ? 'Matches per lobby' : 'Heats or groups' }}
+                                                </label>
+                                                <input type="number" id="edit-count-{{ $stage->id }}" name="match_count" min="1" max="32" value="{{ $stage->match_count }}"
+                                                       class="w-32 rounded-lg border border-gray-300 px-3.5 py-2 text-sm tabular-nums focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/40 transition">
+                                            </div>
+                                            @if ($isLobby)
+                                                <div>
+                                                    <label for="edit-capacity-{{ $stage->id }}" class="block text-xs font-semibold text-gray-700 mb-1">Teams per lobby</label>
+                                                    <input type="number" id="edit-capacity-{{ $stage->id }}" name="lobby_capacity" min="2" max="128" placeholder="16" value="{{ $stage->lobby_capacity }}"
+                                                           class="w-32 rounded-lg border border-gray-300 px-3.5 py-2 text-sm tabular-nums focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/40 transition">
+                                                </div>
+                                            @endif
+                                        @endunless
+                                        <button type="submit" class="rounded-lg border border-blue-600 bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 transition shadow-sm">
+                                            Save Stage
+                                        </button>
+                                        <p class="basis-full text-xs text-gray-500 max-w-2xl">
+                                            For 20 teams playing and the best 16 going on, set how many advance to 16.
+                                            Zero means no cut: everybody goes on.
+                                            @if ($stage->hasDraw())
+                                                The number of teams in a lobby and the matches were fixed by the draw; discard it to change those.
+                                            @endif
+                                        </p>
+                                    </form>
+                                </details>
+                            @endif
                         </div>
                     @endforeach
                 </div>
