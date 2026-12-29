@@ -115,6 +115,7 @@ class StaffAlerts
         EventParticipant $participant,
         EventRegistration $to,
         ?EventRegistration $from,
+        bool $leavesGap = true,
     ): bool {
         $template = $this->template('staff.counter', 'notify_attendance');
 
@@ -129,7 +130,9 @@ class StaffAlerts
             'player_name' => (string) $participant->full_name,
             'player_ic' => (string) $participant->ic_number,
             'from_team' => $from?->displayName() ?? 'an entry since removed',
-            'change_reason' => 'The team they left is now a player short.',
+            'change_reason' => $leavesGap
+                ? 'The team they left is now a player short.'
+                : 'They are still the manager of that team, which loses no player.',
         ], 'notify_attendance');
     }
 

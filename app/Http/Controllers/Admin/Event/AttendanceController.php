@@ -351,10 +351,14 @@ class AttendanceController extends Controller
         $incoming = $request->existingEntry();
         $source = $incoming?->registration;
 
+        // Read before the write, which clears the flag on a manager who played. A
+        // manager who only manages leaves no gap behind them.
+        $leavesGap = (bool) $incoming?->isPlaying();
+
         // The audit row and the rewrite go together: a swap recorded without the
         // change, or a change with no record of it, would both be wrong. On a
         // transfer the other team's place is vacated in the same transaction, so
-        // the person can never exist on two entries at once.
+        // the person can never play for two entries at once.
         DB::transaction(function () use ($request, $participant, $registration, $incoming, $source) {
             $before = $participant->only([
                 'role', 'full_name', 'ic_number', 'ign_player_id', 'ign_server_id',
@@ -368,7 +372,11 @@ class AttendanceController extends Controller
 
             $participant->fill($request->participantAttributes())->save();
 
-            if ($incoming !== null) {
+            if ($incoming?->isManager()) {
+                // Still that team's manager and account holder, so the row stays and
+                // only the playing place, if they had one, is given up.
+                $incoming->update(['also_plays' => false]);
+            } elseif ($incoming !== null) {
                 // They cannot hold two places in one event, so the one they came
                 // from goes. Their old team is now a player short and can fill the
                 // gap with a substitution of its own.
@@ -407,10 +415,14 @@ class AttendanceController extends Controller
                 ),
             );
 
-            $this->alerts->playerTransferred($participant, $registration, $source);
+            $this->alerts->playerTransferred($participant, $registration, $source, $leavesGap);
 
             return $this->backToCounter($registration, sprintf(
-                '%s transferred in from %s, which is now a player short. Recorded under Player Change.',
+                match (true) {
+                    ! $incoming->isManager() => '%s transferred in from %s, which is now a player short. Recorded under Player Change.',
+                    $leavesGap => '%s now plays here. They are still the manager of %s, which is now a player short. Recorded under Player Change.',
+                    default => '%s now plays here and is still the manager of %s. Recorded under Player Change.',
+                },
                 $participant->full_name,
                 $source?->displayName() ?? 'their previous team',
             ));

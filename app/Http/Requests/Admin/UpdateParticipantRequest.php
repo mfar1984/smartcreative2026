@@ -192,6 +192,14 @@ class UpdateParticipantRequest extends FormRequest
         }
 
         $participant = $this->participant();
+
+        // A card that is not being changed is not being taken from anybody. It can
+        // rightly be on file twice: a manager lent to another squad at the counter
+        // manages one entry and plays on the other.
+        if ($card === (string) $participant->getOriginal('ic_number')) {
+            return;
+        }
+
         $eventId = $participant->registration?->event_id;
 
         $taken = EventParticipant::query()

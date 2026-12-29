@@ -228,6 +228,13 @@ class SwapPlayerRequest extends FormRequest
                 ->where('event_id', $eventId)
                 ->where('status', '!=', EventRegistration::STATUS_CANCELLED))
             ->with(['registration', 'attendance'])
+            // A manager lent to another squad is on file twice: once managing, once
+            // playing. The playing place is the one a move would empty, so it wins.
+            ->orderByRaw(
+                'CASE WHEN role = ? AND also_plays = 0 THEN 1 ELSE 0 END',
+                [ParticipantOptions::ROLE_MANAGER],
+            )
+            ->orderBy('id')
             ->first();
     }
 
@@ -245,10 +252,13 @@ class SwapPlayerRequest extends FormRequest
     /**
      * A card already in this event is a transfer, not a mistake.
      *
-     * The person can only be in one place, so filling this slot with them means
+     * The person can only play in one place, so filling this slot with them means
      * vacating the one they hold. That is a real consequence for a team that is
      * not standing at the desk, so it is never done on a typed card alone: the
      * counter is told whose place it would empty and has to say yes.
+     *
+     * Managing is not playing. A manager may fill a place in another squad and
+     * keeps their own entry, which they registered and paid for.
      */
     private function checkCardNotAlreadyEntered(Validator $validator): void
     {
@@ -258,9 +268,21 @@ class SwapPlayerRequest extends FormRequest
             return;
         }
 
-        // Already through the door as their old team. Letting them move now would
-        // leave an arrival recorded against a place they no longer hold.
-        if ($existing->attendance !== null) {
+        // A place in the squad they already manage is not a move between teams, and
+        // would leave the same card on one entry twice.
+        if ($this->managesThisEntry()) {
+            $validator->errors()->add('ic_number', sprintf(
+                '%s is already on this entry as its manager.',
+                $existing->full_name,
+            ));
+
+            return;
+        }
+
+        // Already through the door as a player for their old team. Letting them move
+        // now would leave an arrival recorded against a place they no longer hold. A
+        // manager who does not play holds no such place: their arrival stays true.
+        if ($existing->isPlaying() && $existing->attendance !== null) {
             $validator->errors()->add('ic_number', sprintf(
                 '%s has already checked in with %s, so they cannot be moved. Undo that check-in first if this is right.',
                 $existing->full_name,
@@ -270,26 +292,28 @@ class SwapPlayerRequest extends FormRequest
             return;
         }
 
-        // The manager of another entry is its account holder, not a squad member
-        // to be moved out from under it.
-        if ($existing->isManager()) {
-            $validator->errors()->add('ic_number', sprintf(
-                'That card belongs to %s, who is the manager of %s. A manager cannot be transferred out of their own entry.',
-                $existing->full_name,
-                $existing->registration?->displayName() ?? 'another entry',
-            ));
-
-            return;
-        }
-
         if (! $this->transferConfirmed()) {
             $validator->errors()->add('confirm_transfer', sprintf(
-                '%s is already entered for this event with %s (%s). Tick the box to move them, which leaves that team a player short.',
+                match (true) {
+                    ! $existing->isManager() => '%s is already entered for this event with %s (%s). Tick the box to move them, which leaves that team a player short.',
+                    $existing->isPlaying() => '%s is the manager of %s (%s) and also plays for them. Tick the box to have them play here instead. They stay on as that team\'s manager, but it is left a player short.',
+                    default => '%s is the manager of %s (%s). Tick the box to have them play here. They stay on as that team\'s manager, and it loses no player.',
+                },
                 $existing->full_name,
                 $existing->registration?->displayName() ?? 'another entry',
                 $existing->registration?->reference ?? '—',
             ));
         }
+    }
+
+    /** Whether the card typed belongs to the manager of the entry being filled. */
+    private function managesThisEntry(): bool
+    {
+        return EventParticipant::query()
+            ->where('event_registration_id', $this->participant()->event_registration_id)
+            ->where('ic_number', $this->input('ic_number'))
+            ->where('role', ParticipantOptions::ROLE_MANAGER)
+            ->exists();
     }
 
     /**

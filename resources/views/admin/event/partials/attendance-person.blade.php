@@ -217,14 +217,14 @@
                                 <div class="flex items-start gap-2">
                                     <x-admin.icon name="users" class="w-4 h-4 mt-0.5 shrink-0 text-amber-700" />
                                     <div>
-                                        <p class="text-xs font-bold text-amber-900 mb-1">This is a transfer, not a substitution</p>
+                                        <p class="text-xs font-bold text-amber-900 mb-1">This person is already entered with another team</p>
                                         <p class="text-xs text-amber-800">{{ $errors->first('confirm_transfer') }}</p>
 
                                         <label class="mt-2 flex items-start gap-2 cursor-pointer">
                                             <input type="checkbox" name="confirm_transfer" value="1"
                                                    class="mt-0.5 rounded border-amber-400 text-amber-600 focus:ring-amber-500">
                                             <span class="text-xs font-semibold text-amber-900">
-                                                Yes, move them here and leave their old team a player short.
+                                                Yes, have them play here.
                                             </span>
                                         </label>
                                     </div>
