@@ -564,7 +564,10 @@ class ChallengeController extends Controller
             'overall_prizes' => ['nullable', 'string', 'max:2000'],
             'join_code' => ['nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9]+$/'],
             'rules' => ['nullable', 'string', 'max:20000'],
-            'games' => ['nullable', 'array'],
+            // One game per challenge. The platform can still run a challenge that
+            // holds more (one saved before this rule keeps working), but the
+            // form no longer makes one.
+            'games' => ['nullable', 'array', 'max:1'],
             'games.*' => ['integer', Rule::exists('games', 'id')],
             'options' => ['nullable', 'array'],
             'uploads' => ['nullable', 'array'],
@@ -574,6 +577,7 @@ class ChallengeController extends Controller
             'slug.unique' => 'Another challenge already uses that address.',
             'entry_cutoff_seconds.min' => 'Entries have to close at least 60 seconds before a round ends, or a run started at the last moment cannot finish inside it.',
             'join_code.regex' => 'The join code may hold letters and digits only.',
+            'games.max' => 'Choose one game. A challenge plays a single game.',
         ]);
 
         $errors = [];

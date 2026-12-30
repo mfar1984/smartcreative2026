@@ -19,6 +19,9 @@
         $fixed = 'text-sm text-gray-900 md:pt-2';
 
         $chosen = collect(old('games', array_keys($picked)))->map(fn ($id) => (int) $id)->all();
+        // The one game the form shows as chosen. A challenge saved before it was
+        // one game each may hold more; the first of them is shown.
+        $current = $games->pluck('id')->first(fn ($id) => in_array($id, $chosen, true));
         $cutoff = (int) old('entry_cutoff_seconds', $challenge->entry_cutoff_seconds);
         $minutes = (int) old('round_minutes', $challenge->round_minutes);
     @endphp
@@ -56,6 +59,173 @@
               method="POST" enctype="multipart/form-data">
             @csrf
             @if ($mode === 'edit') @method('PUT') @endif
+
+            {{-- The game comes first: everything else on the form is about how
+                 it is played, and its own settings depend on which one it is.
+                 A challenge plays one game. Adding a game to the catalogue adds
+                 a card here and its settings below, with nothing else to change. --}}
+            <x-admin.panel title="Choose A Game" icon="gamepad">
+                @if ($locked)
+                    <x-admin.field-row label="Game" help="Fixed once a run has been recorded.">
+                        <p class="{{ $fixed }}">{{ $challenge->games->pluck('name')->implode(', ') }}</p>
+                    </x-admin.field-row>
+                @elseif ($games->isEmpty())
+                    <div class="px-5 py-6 text-sm text-gray-600">
+                        No game is switched on. Switch one on in the
+                        <a href="{{ route('admin.games.catalogue.index') }}" class="underline font-semibold">Catalogue</a>
+                        first.
+                    </div>
+                @else
+                    <div class="px-5 py-4">
+                        <p class="text-sm text-gray-600">One game per challenge. Its settings appear below once it is chosen.</p>
+
+                        @if (count($chosen) > 1)
+                            <p role="note" class="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800">
+                                This challenge was set up with {{ count($chosen) }} games. A challenge now plays one:
+                                saving keeps only the game chosen here.
+                            </p>
+                        @endif
+
+                        @error('games')
+                            <p class="mt-3 text-sm text-red-700">{{ $message }}</p>
+                        @enderror
+
+                        <div class="grid gap-3 mt-4 sm:grid-cols-2 lg:grid-cols-3" role="radiogroup" aria-label="Game">
+                            @foreach ($games as $game)
+                                <label for="game-{{ $game->id }}"
+                                       class="flex items-start gap-3 cursor-pointer select-none rounded-lg border border-gray-200 bg-white p-4 hover:border-blue-400 has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50/40 has-[:checked]:ring-2 has-[:checked]:ring-blue-500/30 transition">
+                                    <input type="radio" id="game-{{ $game->id }}" name="games[]" value="{{ $game->id }}"
+                                           @checked($game->id === $current)
+                                           data-game-choice="{{ $game->id }}"
+                                           aria-controls="game-options-{{ $game->id }}"
+                                           class="mt-0.5 border-gray-300 text-blue-600 focus:ring-blue-500">
+                                    <span>
+                                        <span class="block text-sm font-semibold text-gray-900">{{ $game->name }}</span>
+                                        <span class="block text-xs text-gray-500 mt-0.5">
+                                            {{ $game->resultKindLabel() }}@unless ($game->is_active) · switched off in the Catalogue @endunless
+                                        </span>
+                                    </span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+            </x-admin.panel>
+
+            @if (! $locked && $games->isNotEmpty())
+                <x-admin.panel title="Game Settings" icon="sliders">
+                    <p data-game-none class="px-5 py-6 text-sm text-gray-500" @if ($current) hidden @endif>
+                        Choose a game above to see its settings.
+                    </p>
+
+                    {{-- Whatever the chosen game asks for. The form draws it and
+                         stores the answers; only the game reads them. The other
+                         games' settings are disabled as well as hidden, so they
+                         are never posted. --}}
+                    @foreach ($games as $game)
+                        @php $on = $game->id === $current; @endphp
+
+                        <fieldset id="game-options-{{ $game->id }}" data-game-options="{{ $game->id }}"
+                                  class="px-5 py-4" @unless ($on) hidden disabled @endunless>
+                            <legend class="sr-only">{{ $game->name }} settings</legend>
+
+                            <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                                <p class="text-sm font-bold text-gray-900">{{ $game->name }}</p>
+                                <p class="text-xs text-gray-500">{{ $game->resultKindLabel() }}</p>
+                            </div>
+
+                            @if (empty($fields[$game->id]))
+                                <p class="mt-3 text-sm text-gray-500">This game has no settings of its own.</p>
+                            @endif
+
+                            @foreach ($fields[$game->id] ?? [] as $field)
+                                @php
+                                    $name = "options[{$game->id}][{$field['key']}]";
+                                    $dotted = "options.{$game->id}.{$field['key']}";
+                                    $value = old($dotted, $picked[$game->id][$field['key']] ?? ($field['default'] ?? null));
+                                @endphp
+
+                                <div class="mt-4">
+                                    <p class="text-sm font-semibold text-gray-700">{{ $field['label'] }}</p>
+                                    @isset($field['help'])
+                                        <p class="text-xs text-gray-500 mt-0.5">{{ $field['help'] }}</p>
+                                    @endisset
+
+                                    @if ($field['type'] === 'upload')
+                                        {{-- Files go to the game itself when the form is saved.
+                                             Nothing about them is kept among the options. --}}
+                                        <input type="file" name="uploads[{{ $game->id }}][{{ $field['key'] }}][]"
+                                               @if ($field['multiple'] ?? false) multiple @endif
+                                               accept="{{ $field['accept'] ?? '' }}"
+                                               class="block w-full max-w-xl mt-2 text-sm text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-600 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-blue-700 file:cursor-pointer">
+
+                                        @isset($field['confirm'])
+                                            <label class="flex items-start gap-2 mt-2.5 max-w-xl text-sm text-gray-700 cursor-pointer select-none">
+                                                <input type="checkbox" name="options[{{ $game->id }}][{{ $field['confirm']['key'] }}]" value="1"
+                                                       @checked(old("options.{$game->id}.{$field['confirm']['key']}"))
+                                                       class="mt-0.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                                <span>{{ $field['confirm']['label'] }}</span>
+                                            </label>
+                                        @endisset
+                                    @elseif ($field['type'] === 'checkboxes' && ! empty($field['images']))
+                                        {{-- Choices that are pictures are shown as pictures. --}}
+                                        <div class="flex flex-wrap gap-3 mt-2">
+                                            @foreach ($field['choices'] as $choice => $label)
+                                                <label class="w-36 cursor-pointer select-none rounded-lg border border-gray-200 bg-white p-2 hover:border-blue-400 has-[:checked]:border-blue-600 has-[:checked]:ring-2 has-[:checked]:ring-blue-500/30 transition">
+                                                    <span class="flex h-28 items-center justify-center rounded bg-gray-100 overflow-hidden">
+                                                        @isset($field['images'][$choice])
+                                                            <img src="{{ $field['images'][$choice] }}" alt="" loading="lazy" class="max-h-28 max-w-full object-contain">
+                                                        @endisset
+                                                    </span>
+                                                    <span class="flex items-start gap-2 mt-2 text-xs text-gray-800">
+                                                        <input type="checkbox" name="{{ $name }}[]" value="{{ $choice }}"
+                                                               @checked(in_array($choice, (array) $value, true))
+                                                               class="mt-0.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                                        <span class="break-words min-w-0">{{ $label }}</span>
+                                                    </span>
+                                                </label>
+                                            @endforeach
+                                        </div>
+                                    @elseif ($field['type'] === 'checkboxes')
+                                        <div class="flex flex-wrap gap-x-5 gap-y-2 mt-2">
+                                            @foreach ($field['choices'] as $choice => $label)
+                                                <label class="inline-flex items-center gap-2 text-sm text-gray-800 cursor-pointer select-none">
+                                                    <input type="checkbox" name="{{ $name }}[]" value="{{ $choice }}"
+                                                           @checked(in_array($choice, (array) $value, true))
+                                                           class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                                    {{ $label }}
+                                                </label>
+                                            @endforeach
+                                        </div>
+                                    @elseif ($field['type'] === 'select')
+                                        <select name="{{ $name }}" class="{{ $input }} bg-white max-w-xs mt-2">
+                                            @foreach ($field['choices'] as $choice => $label)
+                                                <option value="{{ $choice }}" @selected((string) $value === (string) $choice)>{{ $label }}</option>
+                                            @endforeach
+                                        </select>
+                                    @else
+                                        <input type="text" name="{{ $name }}" value="{{ $value }}" maxlength="190" class="{{ $input }} max-w-md mt-2">
+                                    @endif
+
+                                    @isset($field['note'])
+                                        <p class="text-xs text-amber-700 mt-1.5 max-w-xl">{{ $field['note'] }}</p>
+                                    @endisset
+
+                                    @isset($field['link'])
+                                        <p class="text-xs mt-1.5">
+                                            <a href="{{ $field['link']['url'] }}" target="_blank" rel="noopener" class="font-semibold text-blue-700 underline hover:text-blue-900">{{ $field['link']['label'] }}</a>
+                                        </p>
+                                    @endisset
+
+                                    @error($dotted)
+                                        <p class="text-xs text-red-700 mt-1.5">{{ $message }}</p>
+                                    @enderror
+                                </div>
+                            @endforeach
+                        </fieldset>
+                    @endforeach
+                </x-admin.panel>
+            @endif
 
             <x-admin.panel title="What It Is" icon="clipboard">
                 <x-admin.field-row label="Name" help="What players see at the top of the page and on the big screen." for="name" :required="true" error="name">
@@ -153,135 +323,6 @@
                 </x-admin.field-row>
             </x-admin.panel>
 
-            <x-admin.panel title="What Is Played" icon="gamepad">
-                @if ($locked)
-                    <x-admin.field-row label="Games" help="Fixed once a run has been recorded.">
-                        <p class="{{ $fixed }}">{{ $challenge->games->pluck('name')->implode(', ') }}</p>
-                    </x-admin.field-row>
-                @elseif ($games->isEmpty())
-                    <div class="px-5 py-6 text-sm text-gray-600">
-                        No game is switched on. Switch one on in the
-                        <a href="{{ route('admin.games.catalogue.index') }}" class="underline font-semibold">Catalogue</a>
-                        first.
-                    </div>
-                @else
-                    @error('games')
-                        <p class="px-5 pt-4 text-sm text-red-700">{{ $message }}</p>
-                    @enderror
-
-                    @foreach ($games as $game)
-                        @php $on = in_array($game->id, $chosen, true); @endphp
-
-                        <div class="px-5 py-4 border-b border-gray-100 last:border-b-0">
-                            <label for="game-{{ $game->id }}" class="flex items-start gap-3 cursor-pointer select-none">
-                                <input type="checkbox" id="game-{{ $game->id }}" name="games[]" value="{{ $game->id }}"
-                                       @checked($on)
-                                       data-game-toggle="{{ $game->id }}"
-                                       aria-controls="game-options-{{ $game->id }}"
-                                       class="mt-0.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
-                                <span>
-                                    <span class="block text-sm font-semibold text-gray-900">{{ $game->name }}</span>
-                                    <span class="block text-xs text-gray-500 mt-0.5">
-                                        {{ $game->resultKindLabel() }}@unless ($game->is_active) · switched off in the Catalogue @endunless
-                                    </span>
-                                </span>
-                            </label>
-
-                            {{-- Whatever this game asks for. The form draws it and
-                                 stores the answers; only the game reads them.
-                                 Shown only once the game is ticked: the settings
-                                 of a game that is not being played are noise. --}}
-                            <div id="game-options-{{ $game->id }}" data-game-options="{{ $game->id }}" @unless ($on) hidden @endunless>
-                            @foreach ($fields[$game->id] ?? [] as $field)
-                                @php
-                                    $name = "options[{$game->id}][{$field['key']}]";
-                                    $dotted = "options.{$game->id}.{$field['key']}";
-                                    $value = old($dotted, $picked[$game->id][$field['key']] ?? ($field['default'] ?? null));
-                                @endphp
-
-                                <div class="mt-4 ml-7">
-                                    <p class="text-sm font-semibold text-gray-700">{{ $field['label'] }}</p>
-                                    @isset($field['help'])
-                                        <p class="text-xs text-gray-500 mt-0.5">{{ $field['help'] }}</p>
-                                    @endisset
-
-                                    @if ($field['type'] === 'upload')
-                                        {{-- Files go to the game itself when the form is saved.
-                                             Nothing about them is kept among the options. --}}
-                                        <input type="file" name="uploads[{{ $game->id }}][{{ $field['key'] }}][]"
-                                               @if ($field['multiple'] ?? false) multiple @endif
-                                               accept="{{ $field['accept'] ?? '' }}"
-                                               class="block w-full max-w-xl mt-2 text-sm text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-600 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-blue-700 file:cursor-pointer">
-
-                                        @isset($field['confirm'])
-                                            <label class="flex items-start gap-2 mt-2.5 max-w-xl text-sm text-gray-700 cursor-pointer select-none">
-                                                <input type="checkbox" name="options[{{ $game->id }}][{{ $field['confirm']['key'] }}]" value="1"
-                                                       @checked(old("options.{$game->id}.{$field['confirm']['key']}"))
-                                                       class="mt-0.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
-                                                <span>{{ $field['confirm']['label'] }}</span>
-                                            </label>
-                                        @endisset
-                                    @elseif ($field['type'] === 'checkboxes' && ! empty($field['images']))
-                                        {{-- Choices that are pictures are shown as pictures. --}}
-                                        <div class="flex flex-wrap gap-3 mt-2">
-                                            @foreach ($field['choices'] as $choice => $label)
-                                                <label class="w-36 cursor-pointer select-none rounded-lg border border-gray-200 bg-white p-2 hover:border-blue-400 has-[:checked]:border-blue-600 has-[:checked]:ring-2 has-[:checked]:ring-blue-500/30 transition">
-                                                    <span class="flex h-28 items-center justify-center rounded bg-gray-100 overflow-hidden">
-                                                        @isset($field['images'][$choice])
-                                                            <img src="{{ $field['images'][$choice] }}" alt="" loading="lazy" class="max-h-28 max-w-full object-contain">
-                                                        @endisset
-                                                    </span>
-                                                    <span class="flex items-start gap-2 mt-2 text-xs text-gray-800">
-                                                        <input type="checkbox" name="{{ $name }}[]" value="{{ $choice }}"
-                                                               @checked(in_array($choice, (array) $value, true))
-                                                               class="mt-0.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
-                                                        <span class="break-words min-w-0">{{ $label }}</span>
-                                                    </span>
-                                                </label>
-                                            @endforeach
-                                        </div>
-                                    @elseif ($field['type'] === 'checkboxes')
-                                        <div class="flex flex-wrap gap-x-5 gap-y-2 mt-2">
-                                            @foreach ($field['choices'] as $choice => $label)
-                                                <label class="inline-flex items-center gap-2 text-sm text-gray-800 cursor-pointer select-none">
-                                                    <input type="checkbox" name="{{ $name }}[]" value="{{ $choice }}"
-                                                           @checked(in_array($choice, (array) $value, true))
-                                                           class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
-                                                    {{ $label }}
-                                                </label>
-                                            @endforeach
-                                        </div>
-                                    @elseif ($field['type'] === 'select')
-                                        <select name="{{ $name }}" class="{{ $input }} bg-white max-w-xs mt-2">
-                                            @foreach ($field['choices'] as $choice => $label)
-                                                <option value="{{ $choice }}" @selected((string) $value === (string) $choice)>{{ $label }}</option>
-                                            @endforeach
-                                        </select>
-                                    @else
-                                        <input type="text" name="{{ $name }}" value="{{ $value }}" maxlength="190" class="{{ $input }} max-w-md mt-2">
-                                    @endif
-
-                                    @isset($field['note'])
-                                        <p class="text-xs text-amber-700 mt-1.5 max-w-xl">{{ $field['note'] }}</p>
-                                    @endisset
-
-                                    @isset($field['link'])
-                                        <p class="text-xs mt-1.5">
-                                            <a href="{{ $field['link']['url'] }}" target="_blank" rel="noopener" class="font-semibold text-blue-700 underline hover:text-blue-900">{{ $field['link']['label'] }}</a>
-                                        </p>
-                                    @endisset
-
-                                    @error($dotted)
-                                        <p class="text-xs text-red-700 mt-1.5">{{ $message }}</p>
-                                    @enderror
-                                </div>
-                            @endforeach
-                            </div>
-                        </div>
-                    @endforeach
-                @endif
-            </x-admin.panel>
-
             <x-admin.panel title="Points And Prizes" icon="trophy">
                 <x-admin.field-row label="Prizes Are Given" help="Every round has its own winners, the whole challenge has overall winners, or both." for="prize_mode" :required="true" error="prize_mode">
                     <select id="prize_mode" name="prize_mode" required class="{{ $input }} bg-white max-w-md">
@@ -365,21 +406,35 @@
 
 @push('scripts')
     <script>
-        // A game's settings appear when the game is ticked and go when it is
-        // unticked. What was filled in is kept while the page is open.
-        document.querySelectorAll('[data-game-toggle]').forEach((box) => {
-            const options = document.querySelector(`[data-game-options="${box.dataset.gameToggle}"]`);
+        // Only the chosen game's settings are shown, and only they are posted:
+        // the others are disabled as well as hidden. Switching games and back
+        // keeps what was filled in while the page is open.
+        (function () {
+            const choices = document.querySelectorAll('[data-game-choice]');
+            const panels = document.querySelectorAll('[data-game-options]');
+            const none = document.querySelector('[data-game-none]');
 
-            if (!options) {
+            if (!choices.length) {
                 return;
             }
 
             const show = () => {
-                options.hidden = !box.checked;
+                const picked = document.querySelector('[data-game-choice]:checked');
+                const id = picked ? picked.dataset.gameChoice : null;
+
+                panels.forEach((panel) => {
+                    const on = panel.dataset.gameOptions === id;
+                    panel.hidden = !on;
+                    panel.disabled = !on;
+                });
+
+                if (none) {
+                    none.hidden = id !== null;
+                }
             };
 
-            box.addEventListener('change', show);
+            choices.forEach((choice) => choice.addEventListener('change', show));
             show();
-        });
+        })();
     </script>
 @endpush

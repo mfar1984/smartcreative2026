@@ -173,15 +173,15 @@ class PuzzleGameTest extends GamesTestCase
         // A new challenge: nothing ticked, nothing shown.
         $new = $this->get(route('admin.games.challenges.create'))->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('/data-game-options="' . $rally . '"\s+hidden/', $new);
-        $this->assertMatchesRegularExpression('/data-game-options="' . $puzzle . '"\s+hidden/', $new);
+        $this->assertMatchesRegularExpression('/data-game-options="' . $rally . '"[^>]*\bhidden/', $new);
+        $this->assertMatchesRegularExpression('/data-game-options="' . $puzzle . '"[^>]*\bhidden/', $new);
 
         // A challenge of the puzzle alone: its settings are open, the rally's are not.
         $challenge = $this->draft($this->puzzleForm([$this->picture()]));
         $edit = $this->get(route('admin.games.challenges.edit', $challenge))->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('/data-game-options="' . $rally . '"\s+hidden/', $edit);
-        $this->assertDoesNotMatchRegularExpression('/data-game-options="' . $puzzle . '"\s+hidden/', $edit);
+        $this->assertMatchesRegularExpression('/data-game-options="' . $rally . '"[^>]*\bhidden/', $edit);
+        $this->assertDoesNotMatchRegularExpression('/data-game-options="' . $puzzle . '"[^>]*\bhidden/', $edit);
     }
 
     public function test_a_poster_uploaded_on_the_form_is_stored_and_chosen_for_that_challenge(): void
@@ -596,13 +596,17 @@ class PuzzleGameTest extends GamesTestCase
         $rally = $this->rally();
         $puzzle = $this->puzzle();
 
-        $challenge = $this->opened([
-            'games' => [$rally->id, $puzzle->id],
-            'options' => [
-                $rally->id => ['times' => ['day'], 'weathers' => ['clear']],
-                $puzzle->id => ['pictures' => [$picture->optionKey()], 'pieces' => '20', 'guide' => 'faint'],
-            ],
+        // The form makes a challenge of one game. A challenge saved before that
+        // rule may hold two, and the platform still runs it, so the second game
+        // is put on the way such a challenge already has it.
+        $this->makeEverythingReady();
+        $challenge = $this->draft();
+        $challenge->games()->attach($puzzle->id, [
+            'sort_order' => 20,
+            'options' => ['pictures' => [$picture->optionKey()], 'pieces' => '20', 'guide' => 'faint'],
         ]);
+        $this->post(route('admin.games.challenges.open', $challenge))->assertSessionHasNoErrors();
+        $challenge->refresh();
 
         $round = $challenge->rounds()->firstOrFail();
 

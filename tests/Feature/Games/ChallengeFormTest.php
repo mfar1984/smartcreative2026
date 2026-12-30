@@ -282,6 +282,45 @@ class ChallengeFormTest extends GamesTestCase
         );
     }
 
+    public function test_a_challenge_plays_one_game(): void
+    {
+        $this->actingAs($this->superAdmin());
+        $rally = $this->rally();
+        $puzzle = Game::where('slug', 'puzzle')->firstOrFail();
+
+        $this->post(route('admin.games.challenges.store'), $this->challengeForm([
+            'games' => [$rally->id, $puzzle->id],
+        ]))->assertSessionHasErrors(['games' => 'Choose one game. A challenge plays a single game.']);
+
+        $this->assertSame(0, GameChallenge::count());
+    }
+
+    public function test_the_game_is_chosen_first_and_only_its_settings_are_shown(): void
+    {
+        $rally = $this->rally();
+
+        $page = $this->actingAs($this->superAdmin())
+            ->get(route('admin.games.challenges.create'))
+            ->assertOk()
+            ->assertSeeInOrder(['Choose A Game', 'Game Settings', 'What It Is'])
+            ->assertSee('type="radio" id="game-' . $rally->id . '" name="games[]"', false)
+            ->assertSee('Choose a game above to see its settings.');
+
+        // Nothing is chosen yet, so no game's settings are shown or posted.
+        $this->assertMatchesRegularExpression(
+            '/<fieldset id="game-options-' . $rally->id . '"[^>]*hidden disabled/',
+            $page->getContent(),
+        );
+
+        // Editing, the game already on the challenge is chosen and its settings are open.
+        $challenge = $this->draft();
+
+        $edit = $this->get(route('admin.games.challenges.edit', $challenge))->assertOk();
+
+        $this->assertMatchesRegularExpression('/id="game-' . $rally->id . '" name="games\[\]" value="' . $rally->id . '"\s+checked/', $edit->getContent());
+        $this->assertDoesNotMatchRegularExpression('/<fieldset id="game-options-' . $rally->id . '"[^>]*hidden/', $edit->getContent());
+    }
+
     public function test_a_draft_may_be_saved_with_no_game_and_no_rules_yet(): void
     {
         $challenge = $this->draft(['games' => [], 'options' => [], 'rules' => '']);
