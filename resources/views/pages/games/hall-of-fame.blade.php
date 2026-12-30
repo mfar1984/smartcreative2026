@@ -37,6 +37,30 @@
 
     <section class="py-10 md:py-16 bg-gray-50">
         <div class="max-w-5xl mx-auto px-4 sm:px-6">
+            {{-- Chess tournaments: the winning places, as the bracket or the table left them. --}}
+            @if ($chess->isNotEmpty() && $challenges->onFirstPage())
+                <h2 class="text-xs font-bold uppercase tracking-widest text-gray-500 mb-3">Smart Chess champions</h2>
+
+                <div class="grid gap-4 md:grid-cols-2 mb-10">
+                    @foreach ($chess as $cup)
+                        <a href="{{ route('games.chess.show', $cup) }}"
+                           class="block rounded-2xl border border-slate-700 bg-gradient-to-br from-slate-900 to-slate-950 p-5 shadow-sm hover:border-amber-400 transition">
+                            <span class="block text-base font-bold text-white break-words">{{ $cup->name }}</span>
+                            <span class="block text-xs text-slate-400 mt-0.5">{{ $cup->finished_at?->format('j F Y') }}</span>
+
+                            <span class="block mt-4 space-y-2">
+                                @foreach ($cup->winners as $winner)
+                                    <span class="flex items-center gap-3 text-sm text-slate-100">
+                                        @include('pages.games.chess.badge', ['place' => $winner->place, 'size' => 'w-9 h-9 text-xs'])
+                                        <span class="font-semibold truncate">{{ $winner->player?->label() ?? 'A player who has left' }}</span>
+                                    </span>
+                                @endforeach
+                            </span>
+                        </a>
+                    @endforeach
+                </div>
+            @endif
+
             @forelse ($challenges as $challenge)
                 @php
                     $overall = $challenge->winners->where('round_sequence', 0)->values();

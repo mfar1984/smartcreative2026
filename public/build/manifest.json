@@ -7,8 +7,31 @@
     "file": "assets/clock-DYFpKKfD.js",
     "name": "clock"
   },
+  "_rules-BpSTfzOE.js": {
+    "file": "assets/rules-BpSTfzOE.js",
+    "name": "rules"
+  },
+  "_stage-BADrRcIB.css": {
+    "file": "assets/stage-BADrRcIB.css",
+    "src": "_stage-BADrRcIB.css"
+  },
+  "_stage-v36lQ7X5.js": {
+    "file": "assets/stage-v36lQ7X5.js",
+    "name": "stage",
+    "imports": [
+      "_rules-BpSTfzOE.js",
+      "_three.module-CaMSEU2p.js"
+    ],
+    "css": [
+      "assets/stage-BADrRcIB.css"
+    ]
+  },
+  "_three.module-CaMSEU2p.js": {
+    "file": "assets/three.module-CaMSEU2p.js",
+    "name": "three.module"
+  },
   "resources/css/app.css": {
-    "file": "assets/app-zNE3eVU2.css",
+    "file": "assets/app-FCg68sFO.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -112,6 +135,46 @@
     "src": "resources/js/games/board/qr.js",
     "isEntry": true
   },
+  "resources/js/games/chess/live.js": {
+    "file": "assets/live-D_j8GQSi.js",
+    "name": "live",
+    "src": "resources/js/games/chess/live.js",
+    "isEntry": true,
+    "imports": [
+      "_api-D4aeiLdp.js",
+      "_clock-DYFpKKfD.js",
+      "_rules-BpSTfzOE.js"
+    ],
+    "css": [
+      "assets/live-CRebAeqz.css"
+    ]
+  },
+  "resources/js/games/chess/main.js": {
+    "file": "assets/main-m5ADbCu_.js",
+    "name": "main",
+    "src": "resources/js/games/chess/main.js",
+    "isEntry": true,
+    "imports": [
+      "_stage-v36lQ7X5.js",
+      "_api-D4aeiLdp.js",
+      "_clock-DYFpKKfD.js",
+      "_rules-BpSTfzOE.js",
+      "_three.module-CaMSEU2p.js"
+    ]
+  },
+  "resources/js/games/chess/match.js": {
+    "file": "assets/match-50vESna-.js",
+    "name": "match",
+    "src": "resources/js/games/chess/match.js",
+    "isEntry": true,
+    "imports": [
+      "_stage-v36lQ7X5.js",
+      "_api-D4aeiLdp.js",
+      "_clock-DYFpKKfD.js",
+      "_rules-BpSTfzOE.js",
+      "_three.module-CaMSEU2p.js"
+    ]
+  },
   "resources/js/games/puzzle/main.js": {
     "file": "assets/main-CKcBqoFS.js",
     "name": "main",
@@ -126,13 +189,14 @@
     ]
   },
   "resources/js/games/rally/main.js": {
-    "file": "assets/main-HH-DQ2cV.js",
+    "file": "assets/main-C_6OaFIa.js",
     "name": "main",
     "src": "resources/js/games/rally/main.js",
     "isEntry": true,
     "imports": [
       "_api-D4aeiLdp.js",
-      "_clock-DYFpKKfD.js"
+      "_clock-DYFpKKfD.js",
+      "_three.module-CaMSEU2p.js"
     ],
     "dynamicImports": [
       "resources/games/rally/stages/s01.json",

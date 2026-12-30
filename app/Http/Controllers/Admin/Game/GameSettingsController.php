@@ -63,7 +63,7 @@ class GameSettingsController extends Controller
     ];
 
     /** Keys stored as "1" or "0". An unticked box has to be written, not skipped. */
-    private const SWITCHES = ['enabled', 'one_round_prize_per_player'];
+    private const SWITCHES = ['enabled', 'one_round_prize_per_player', 'open_play'];
 
     public function index(Request $request)
     {
@@ -141,6 +141,8 @@ class GameSettingsController extends Controller
                 'enabled' => ['required', 'boolean'],
                 'board_poll_seconds' => ['required', 'integer', 'min:5', 'max:120'],
                 'closed_listing_days' => ['required', 'integer', 'min:0', 'max:365'],
+                // Asked for only when the form sent it, so an older form still saves.
+                'open_play' => ['sometimes', 'boolean'],
             ],
             'signin' => [
                 'code_ttl_minutes' => ['required', 'integer', 'min:2', 'max:60'],
@@ -201,6 +203,12 @@ class GameSettingsController extends Controller
             return $after['enabled'] === '1'
                 ? 'Switched the Games module on. Its public pages are reachable.'
                 : 'Switched the Games module off. Its public pages answer 404.';
+        }
+
+        if ($before['open_play'] !== $after['open_play']) {
+            return $after['open_play'] === '1'
+                ? 'Switched Open Play on. Players can play chess against each other.'
+                : 'Switched Open Play off. Its pages answer 404.';
         }
 
         return sprintf('Updated game %s settings.', self::TAB_INTRO[$tab]['label']);

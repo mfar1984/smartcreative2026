@@ -1,5 +1,6 @@
 <?php
 
+use App\Games\Chess\ChessGame;
 use App\Games\Puzzle\PuzzleGame;
 use App\Games\Rally\RallyGame;
 
@@ -25,6 +26,7 @@ return [
     'definitions' => [
         'rally' => RallyGame::class,
         'puzzle' => PuzzleGame::class,
+        'chess' => ChessGame::class,
     ],
 
 ];

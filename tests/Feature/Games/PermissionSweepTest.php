@@ -54,6 +54,16 @@ class PermissionSweepTest extends GamesTestCase
             'confirmed_at' => now(),
         ]);
 
+        // A chess tournament taking players, with one game laid out.
+        $chess = \App\Models\ChessTournament::create([
+            'name' => 'Sweep Cup', 'slug' => 'sweep-cup', 'status' => 'registration',
+            'light_pieces' => ['silver'], 'dark_pieces' => ['gold'],
+        ]);
+        $pairing = \App\Models\ChessPairing::create([
+            'chess_tournament_id' => $chess->id, 'stage' => 'league', 'round' => 1, 'slot' => 1,
+            'key' => 'R1.1', 'label' => 'Round 1 · Board 1', 'a_id' => $player->id, 'status' => 'pending',
+        ]);
+
         $this->parameters = [
             'picture' => \App\Models\GamePuzzlePicture::create([
                 'name' => 'Expo Poster',
@@ -70,6 +80,9 @@ class PermissionSweepTest extends GamesTestCase
             'player' => $player,
             'winner' => $winner,
             'tab' => 'general',
+            'chess' => $chess,
+            'pairing' => $pairing,
+            'index' => 0,
         ];
     }
 

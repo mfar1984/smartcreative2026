@@ -816,7 +816,7 @@ class ChallengeController extends Controller
                     }
 
                     $options[$field['key']] = $kept;
-                } elseif ($field['type'] === 'select') {
+                } elseif (in_array($field['type'], ['select', 'radios'], true)) {
                     $options[$field['key']] = array_key_exists((string) $given, $field['choices']) ? (string) $given : ($field['default'] ?? null);
                 } else {
                     $options[$field['key']] = Str::limit(trim((string) $given), 190, '');

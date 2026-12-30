@@ -249,6 +249,15 @@ class AdminNavigation
                                 'permission' => 'games.challenges.view',
                             ],
                             [
+                                // Chess tournaments: player against player. Not a
+                                // challenge (those are rounds of timed runs), so
+                                // it has a list of its own.
+                                'label' => 'Chess',
+                                'route' => 'admin.games.chess.index',
+                                'active' => 'admin.games.chess.*',
+                                'permission' => 'games.challenges.view',
+                            ],
+                            [
                                 'label' => 'Leaderboard',
                                 'route' => 'admin.games.leaderboard.index',
                                 'active' => ['admin.games.leaderboard.*', 'admin.games.results.*'],

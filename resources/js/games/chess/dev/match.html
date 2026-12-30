@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+    <meta name="theme-color" content="#0b1220">
+    <title>Chess between two players (dev)</title>
+    <style>html, body { margin: 0; height: 100%; background: #0b1220; }</style>
+</head>
+<body>
+    <div id="chess-match-root"></div>
+    <!--
+        A stand-in for the server, for looking at the two-player board while
+        working on it. Nothing here is the real game: the real one is kept by
+        ChessMatch on the server. This keeps a game in the page, answers the
+        same three addresses, and plays the other side with any legal move.
+
+        ?me=black   sit on Black's side
+        ?minutes=1  a short clock, to watch one run out
+    -->
+    <script type="module">
+        import { legalMoves, play, startPosition, statusOf, positionKey, PLAYING, CHECKMATE } from '../core/rules.js';
+
+        const query = new URLSearchParams(location.search);
+        const me = query.get('me') === 'black' ? 'black' : 'white';
+        const minutes = Number(query.get('minutes')) || 10;
+        const other = me === 'white' ? 'black' : 'white';
+        const icon = (n) => `/public/images/games/chess/avatars/avatar-${String(n).padStart(2, '0')}.webp`;
+
+        const game = {
+            code: 'K7Q4MXB', version: 1, status: 'playing', time: `${minutes}+2`, moves: [],
+            white: { name: me === 'white' ? 'You (dev)' : 'Stand-in opponent', icon: icon(me === 'white' ? 3 : 8) },
+            black: { name: me === 'black' ? 'You (dev)' : 'Stand-in opponent', icon: icon(me === 'black' ? 3 : 8) },
+            white_ms: minutes * 60000, black_ms: minutes * 60000, turn_started_ms: Date.now(), result: null, ending: null,
+        };
+
+        let position = startPosition();
+        const seen = new Map([[positionKey(position), 1]]);
+        const turn = () => (game.moves.length % 2 === 0 ? 'white' : 'black');
+        const state = () => ({ ...game, moves: [...game.moves], server_now: Date.now() });
+
+        function finish(result, ending) {
+            Object.assign(game, { status: 'finished', result, ending, version: game.version + 1 });
+        }
+
+        function flag() {
+            if (game.status === 'playing' && game[`${turn()}_ms`] - (Date.now() - game.turn_started_ms) <= 0) {
+                game[`${turn()}_ms`] = 0;
+                finish(turn() === 'white' ? 'black' : 'white', 'timeout');
+            }
+        }
+
+        function make(side, move) {
+            flag();
+
+            if (game.status !== 'playing' || side !== turn() || !legalMoves(position).includes(move)) {
+                return false;
+            }
+
+            game[`${side}_ms`] += 2000 - (Date.now() - game.turn_started_ms);
+            position = play(position, move);
+            seen.set(positionKey(position), (seen.get(positionKey(position)) || 0) + 1);
+            game.moves.push(move);
+            game.turn_started_ms = Date.now();
+            game.version++;
+
+            const status = statusOf(position, seen);
+
+            if (status === CHECKMATE) {
+                finish(side, 'checkmate');
+            } else if (status !== PLAYING) {
+                finish('draw', status);
+            }
+
+            return true;
+        }
+
+        function reply() {
+            if (game.status === 'playing' && turn() === other) {
+                const moves = legalMoves(position);
+
+                make(other, moves[Math.floor(Math.random() * moves.length)]);
+            }
+        }
+
+        const answer = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+        const real = window.fetch.bind(window);
+
+        window.fetch = async (url, options = {}) => {
+            if (String(url) === '/dev/state') {
+                flag();
+
+                return answer(state());
+            }
+
+            if (String(url) === '/dev/move') {
+                const made = make(me, JSON.parse(options.body).move);
+
+                if (made) {
+                    setTimeout(reply, 900);
+                }
+
+                return answer({ made, message: made ? null : 'That move is not allowed.', state: state() }, made ? 200 : 422);
+            }
+
+            if (String(url) === '/dev/resign') {
+                finish(other, 'resign');
+
+                return answer({ made: true, state: state() });
+            }
+
+            return real(url, options);
+        };
+
+        if (me === 'black') {
+            setTimeout(reply, 1200);
+        }
+
+        const block = document.createElement('script');
+
+        block.type = 'application/json';
+        block.id = 'game-config';
+        block.textContent = JSON.stringify({
+            mode: 'match', csrf: 'dev', me, game: Object.fromEntries(query), state: state(), server_now: Date.now(),
+            urls: { state: '/dev/state', move: '/dev/move', resign: '/dev/resign', exit: './match.html' },
+        });
+        document.head.append(block);
+
+        window.__match = { game, position: () => position };
+        await import('../match.js');
+    </script>
+</body>
+</html>

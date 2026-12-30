@@ -197,6 +197,25 @@
                                                 </label>
                                             @endforeach
                                         </div>
+                                    @elseif ($field['type'] === 'radios')
+                                        {{-- One of several, each shown as a picture when it has one. --}}
+                                        <div class="flex flex-wrap gap-3 mt-2">
+                                            @foreach ($field['choices'] as $choice => $label)
+                                                <label class="w-36 cursor-pointer select-none rounded-lg border border-gray-200 bg-white p-2 hover:border-blue-400 has-[:checked]:border-blue-600 has-[:checked]:ring-2 has-[:checked]:ring-blue-500/30 transition">
+                                                    @isset($field['images'][$choice])
+                                                        <span class="flex h-28 items-center justify-center rounded overflow-hidden" style="background: radial-gradient(ellipse at 50% 40%, #46527a 0%, #161d30 80%)">
+                                                            <img src="{{ $field['images'][$choice] }}" alt="" loading="lazy" class="max-h-28 max-w-full object-contain">
+                                                        </span>
+                                                    @endisset
+                                                    <span class="flex items-start gap-2 mt-2 text-xs text-gray-800">
+                                                        <input type="radio" name="{{ $name }}" value="{{ $choice }}"
+                                                               @checked((string) $value === (string) $choice)
+                                                               class="mt-0.5 border-gray-300 text-blue-600 focus:ring-blue-500">
+                                                        <span class="break-words min-w-0">{{ $label }}</span>
+                                                    </span>
+                                                </label>
+                                            @endforeach
+                                        </div>
                                     @elseif ($field['type'] === 'select')
                                         <select name="{{ $name }}" class="{{ $input }} bg-white max-w-xs mt-2">
                                             @foreach ($field['choices'] as $choice => $label)

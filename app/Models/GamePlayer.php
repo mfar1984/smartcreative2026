@@ -23,12 +23,28 @@ class GamePlayer extends Authenticatable
     public const NAME_MIN = 3;
     public const NAME_MAX = 20;
 
+    /**
+     * The ready-made icons a player chooses from, by number. Each is a picture
+     * in public/images/games/chess/avatars. There is no upload, so there is
+     * never a picture for staff to check.
+     */
+    public const ICONS = [
+        1 => 'Gold King', 2 => 'Silver Queen', 3 => 'Gold Knight', 4 => 'Silver Knight',
+        5 => 'Bronze Rook', 6 => 'Ice Bishop', 7 => 'Royal Queen', 8 => 'Black King',
+        9 => 'Red Knight', 10 => 'Silver Rook', 11 => 'Gold Bishop', 12 => 'Pearl Pawn',
+        13 => 'Blue King', 14 => 'Ice Queen', 15 => 'Bronze Knight', 16 => 'Gold Pawn',
+    ];
+
+    /** Seen this recently, a player is shown as online. */
+    public const ONLINE_MINUTES = 6;
+
     /** Letters and digits in any script, with single spaces, dots, hyphens and underscores between. */
     public const NAME_PATTERN = '/^[\pL\pN]+(?:[ ._\-][\pL\pN]+)*$/u';
 
     protected $fillable = [
         'email',
         'display_name',
+        'icon',
         'email_verified_at',
         'marketing_consent',
         'consent_recorded_at',
@@ -142,6 +158,36 @@ class GamePlayer extends Authenticatable
     public function label(): string
     {
         return $this->needsName() ? 'Player ' . $this->getKey() : $this->display_name;
+    }
+
+    /** The picture for an icon number, or for this player's own. Somebody who has not chosen gets the first. */
+    public static function iconPath(?int $icon): string
+    {
+        return sprintf('images/games/chess/avatars/avatar-%02d.webp', array_key_exists((int) $icon, self::ICONS) ? (int) $icon : 1);
+    }
+
+    public function iconUrl(): string
+    {
+        return asset(self::iconPath($this->icon));
+    }
+
+    public function isOnline(): bool
+    {
+        return $this->last_seen_at !== null && $this->last_seen_at->gte(now()->subMinutes(self::ONLINE_MINUTES));
+    }
+
+    /**
+     * The players this one is friends with: asked and accepted, either way round.
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, GamePlayer>
+     */
+    public function friends()
+    {
+        $rows = GameFriendship::query()->of($this)->whereNotNull('accepted_at')->get(['requester_id', 'addressee_id']);
+
+        $ids = $rows->map(fn (GameFriendship $row) => $row->requester_id === $this->getKey() ? $row->addressee_id : $row->requester_id);
+
+        return self::query()->whereKey($ids->all())->whereNull('banned_at')->whereNull('anonymised_at')->orderBy('display_name')->get();
     }
 
     public function hasJoined(GameChallenge $challenge): bool

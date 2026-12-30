@@ -34,6 +34,34 @@
         <div class="max-w-6xl mx-auto px-4 sm:px-6">
             @include('pages.games.partials.notices')
 
+            {{-- Chess between players, when staff have switched Open Play on. --}}
+            @if (App\Support\Games\GameSettings::openPlay())
+                <a href="{{ route('games.open') }}"
+                   class="group flex items-center gap-4 rounded-2xl border border-amber-400/50 bg-gradient-to-r from-slate-900 via-slate-900 to-blue-950 p-5 sm:p-6 mb-8 shadow-sm hover:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/50 transition">
+                    <img src="{{ asset(App\Models\GamePlayer::iconPath(1)) }}" alt="" width="64" height="64" class="w-14 h-14 sm:w-16 sm:h-16 rounded-full shrink-0">
+                    <span class="min-w-0 flex-1">
+                        <span class="block text-xs font-bold uppercase tracking-widest text-amber-300">Open Play · open to everybody</span>
+                        <span class="block text-xl font-bold text-white mt-0.5">Smart Chess</span>
+                        <span class="block text-sm text-slate-300 mt-1">Create a game, invite a friend, or play whoever is waiting.</span>
+                    </span>
+                    <span class="shrink-0 text-sm font-bold text-amber-300 group-hover:underline">Play</span>
+                </a>
+            @endif
+
+            {{-- Chess tournaments that are taking players or being played. --}}
+            @foreach (App\Models\ChessTournament::query()->shown()->where('status', '!=', App\Models\ChessTournament::FINISHED)->latest('id')->limit(3)->get() as $cup)
+                <a href="{{ route('games.chess.show', $cup) }}"
+                   class="group flex items-center gap-4 rounded-2xl border border-amber-400/50 bg-gradient-to-r from-slate-900 via-slate-900 to-amber-950 p-5 sm:p-6 mb-8 shadow-sm hover:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/50 transition">
+                    <img src="{{ asset(App\Models\GamePlayer::iconPath(3)) }}" alt="" width="64" height="64" class="w-14 h-14 sm:w-16 sm:h-16 rounded-full shrink-0">
+                    <span class="min-w-0 flex-1">
+                        <span class="block text-xs font-bold uppercase tracking-widest text-amber-300">Chess tournament · {{ $cup->stageText() }}</span>
+                        <span class="block text-xl font-bold text-white mt-0.5 break-words">{{ $cup->name }}</span>
+                        <span class="block text-sm text-slate-300 mt-1">{{ App\Models\ChessTournament::FORMATS[$cup->format] ?? '' }} · {{ $cup->timeText() }}</span>
+                    </span>
+                    <span class="shrink-0 text-sm font-bold text-amber-300 group-hover:underline">{{ $cup->status === App\Models\ChessTournament::REGISTRATION ? 'Join' : 'Watch' }}</span>
+                </a>
+            @endforeach
+
             {{-- ----------------------------------------------------------
                  Open now, or about to be
             ----------------------------------------------------------- --}}

@@ -48,7 +48,16 @@ final class VerdictReasons
         'puzzle_drag' => 'A piece reached its place without being carried there',
         'puzzle_speed' => 'A piece crossed the board faster than a hand moves',
 
+        // The chess game's reading of the recording (ChessTraceValidator).
+        'chess_malformed' => 'The recording of the game was missing or unreadable',
+        'chess_timing' => 'The times of the moves do not add up to the time claimed',
+        'chess_illegal' => 'The player made a move the rules do not allow',
+        'chess_reply' => 'The computer\'s moves are not the ones the computer plays',
+        'chess_unfinished' => 'The game does not end with the computer checkmated',
+
         // Flags: the result counts, and is worth a look.
+        'chess_pace' => 'Every move made faster than a person reads a board',
+        'chess_regular' => 'Every move made after the same wait',
         'puzzle_pace' => 'Every piece placed faster than people manage',
         'puzzle_regular' => 'Pieces went in at an unnaturally even beat',
         'puzzle_order' => 'Every piece placed first time, in the order of the picture',

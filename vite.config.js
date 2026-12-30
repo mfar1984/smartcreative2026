@@ -19,6 +19,13 @@ export default defineConfig({
                 'resources/js/games/board/qr.js',
                 // The puzzle game: plain canvas, its own small bundle.
                 'resources/js/games/puzzle/main.js',
+                // The chess game: three.js again, in a bundle of its own.
+                'resources/js/games/chess/main.js',
+                // Chess between two players (Open Play): the same board, with the
+                // server keeping the game.
+                'resources/js/games/chess/match.js',
+                // The list of live games of a chess tournament: no three.js at all.
+                'resources/js/games/chess/live.js',
             ],
             refresh: true,
         }),

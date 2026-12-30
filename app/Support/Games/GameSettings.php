@@ -34,6 +34,7 @@ final class GameSettings
         'enabled' => '0',
         'board_poll_seconds' => '10',
         'closed_listing_days' => '30',
+        'open_play' => '0',
 
         // Sign-in
         'code_ttl_minutes' => '10',
@@ -65,7 +66,7 @@ final class GameSettings
      * @var array<string, array<int, string>>
      */
     public const TABS = [
-        'general' => ['enabled', 'board_poll_seconds', 'closed_listing_days'],
+        'general' => ['enabled', 'board_poll_seconds', 'closed_listing_days', 'open_play'],
         'signin' => ['code_ttl_minutes', 'code_max_attempts', 'code_resend_seconds', 'codes_per_ip_per_hour'],
         'defaults' => [
             'round_minutes', 'attempts_per_round', 'entry_cutoff_seconds', 'points_table',
@@ -149,6 +150,16 @@ final class GameSettings
     public static function enabled(): bool
     {
         return self::get('enabled') === '1';
+    }
+
+    /**
+     * Open Play: chess between players, open to everybody who has signed in,
+     * with no challenge and no join code. Off until staff turn it on, and never
+     * on while the master switch is off.
+     */
+    public static function openPlay(): bool
+    {
+        return self::enabled() && self::get('open_play') === '1';
     }
 
     /** How often an open page asks for the board. Clamped: a pasted 0 would be a request storm. */

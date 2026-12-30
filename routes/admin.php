@@ -22,6 +22,7 @@ use App\Http\Controllers\Admin\Event\SettingsController as EventSettingsControll
 use App\Http\Controllers\Admin\Event\WifiController as EventWifiController;
 use App\Http\Controllers\Admin\Game\CatalogueController as GameCatalogueController;
 use App\Http\Controllers\Admin\Game\ChallengeController as GameChallengeController;
+use App\Http\Controllers\Admin\Game\ChessTournamentController as GameChessTournamentController;
 use App\Http\Controllers\Admin\Game\GameSettingsController;
 use App\Http\Controllers\Admin\Game\LeaderboardController as GameLeaderboardController;
 use App\Http\Controllers\Admin\Game\PlayerController as GamePlayerController;
@@ -1142,6 +1143,39 @@ Route::prefix('admin')->name('admin.')->group(function () {
                 ->middleware('permission:games.pictures.manage')->name('pictures.restore');
             Route::delete('pictures/{picture}', [GamePuzzlePictureController::class, 'destroy'])
                 ->middleware('permission:games.pictures.manage')->name('pictures.destroy');
+
+            /*
+            | Chess tournaments: player against player. They use the challenge
+            | permissions: whoever may prepare and run a challenge may prepare
+            | and run a tournament. "create" comes before {chess}.
+            */
+            Route::get('chess', [GameChessTournamentController::class, 'index'])
+                ->middleware('permission:games.challenges.view')->name('chess.index');
+            Route::get('chess/create', [GameChessTournamentController::class, 'create'])
+                ->middleware('permission:games.challenges.create')->name('chess.create');
+            Route::post('chess', [GameChessTournamentController::class, 'store'])
+                ->middleware('permission:games.challenges.create')->name('chess.store');
+            Route::get('chess/{chess}', [GameChessTournamentController::class, 'show'])
+                ->middleware('permission:games.challenges.view')->name('chess.show');
+            Route::get('chess/{chess}/edit', [GameChessTournamentController::class, 'edit'])
+                ->middleware('permission:games.challenges.update')->name('chess.edit');
+            Route::put('chess/{chess}', [GameChessTournamentController::class, 'update'])
+                ->middleware('permission:games.challenges.update')->name('chess.update');
+            Route::delete('chess/{chess}', [GameChessTournamentController::class, 'destroy'])
+                ->middleware('permission:games.challenges.delete')->name('chess.destroy');
+            Route::delete('chess/{chess}/sponsors/{index}', [GameChessTournamentController::class, 'removeSponsor'])
+                ->whereNumber('index')->middleware('permission:games.challenges.update')->name('chess.sponsors.remove');
+
+            Route::post('chess/{chess}/open', [GameChessTournamentController::class, 'open'])
+                ->middleware('permission:games.challenges.run')->name('chess.open');
+            Route::post('chess/{chess}/start', [GameChessTournamentController::class, 'start'])
+                ->middleware('permission:games.challenges.run')->name('chess.start');
+            Route::post('chess/{chess}/players', [GameChessTournamentController::class, 'addPlayer'])
+                ->middleware('permission:games.challenges.run')->name('chess.players.add');
+            Route::delete('chess/{chess}/players/{player}', [GameChessTournamentController::class, 'removePlayer'])
+                ->middleware('permission:games.challenges.run')->name('chess.players.remove');
+            Route::post('chess/{chess}/pairings/{pairing}/walkover', [GameChessTournamentController::class, 'walkover'])
+                ->middleware('permission:games.challenges.run')->name('chess.walkover');
 
             Route::get('settings', [GameSettingsController::class, 'index'])
                 ->middleware('permission:games.settings.view')->name('settings.index');

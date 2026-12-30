@@ -50,6 +50,14 @@ class GameCatalogueSeeder extends Seeder
                 'is_active' => true,
                 'sort_order' => 20,
             ],
+            [
+                'slug' => 'chess',
+                'name' => 'Smart Chess',
+                'description' => 'Chess against the computer. Fastest to checkmate it wins.',
+                'result_kind' => Game::TIME_ASC,
+                'is_active' => true,
+                'sort_order' => 30,
+            ],
         ];
     }
 }

@@ -3,8 +3,11 @@
 use App\Http\Controllers\Games\AttemptController;
 use App\Http\Controllers\Games\BoardController;
 use App\Http\Controllers\Games\ChallengeController;
+use App\Http\Controllers\Games\ChessTournamentController;
 use App\Http\Controllers\Games\HallOfFameController;
 use App\Http\Controllers\Games\HubController;
+use App\Http\Controllers\Games\OpenPlayController;
+use App\Http\Controllers\Games\OpenPlayStateController;
 use App\Http\Controllers\Games\ProfileController;
 use App\Http\Controllers\Games\SignInController;
 use Illuminate\Support\Facades\Route;
@@ -70,6 +73,56 @@ Route::middleware(['web', 'games.enabled'])->group(function () {
         Route::post('/games/logout', [ProfileController::class, 'logout'])->name('games.logout');
     });
 
+    /*
+    | Open Play: chess between two players, with no challenge. Staff switch it
+    | on in Settings; while it is off each of these answers 404 (the controller
+    | asks). "open" is refused as a challenge address.
+    */
+    Route::middleware('player')->prefix('games/open')->name('games.open')->group(function () {
+        Route::get('/', [OpenPlayController::class, 'index']);
+        Route::get('/icon', [OpenPlayController::class, 'icon'])->name('.icon');
+        Route::put('/icon', [OpenPlayController::class, 'saveIcon'])->middleware('throttle:games-form')->name('.icon.save');
+
+        Route::post('/friends', [OpenPlayController::class, 'addFriend'])->middleware('throttle:games-form')->name('.friends.add');
+        Route::post('/friends/{friendship}/accept', [OpenPlayController::class, 'acceptFriend'])->name('.friends.accept');
+        Route::delete('/friends/{friendship}', [OpenPlayController::class, 'removeFriend'])->name('.friends.remove');
+
+        Route::get('/create', [OpenPlayController::class, 'create'])->name('.create');
+        Route::post('/games', [OpenPlayController::class, 'store'])->middleware('throttle:games-form')->name('.store');
+        Route::post('/find', [OpenPlayController::class, 'find'])->middleware('throttle:games-form')->name('.find');
+
+        Route::get('/games/{match}', [OpenPlayController::class, 'room'])->name('.room');
+        Route::post('/games/{match}/join', [OpenPlayController::class, 'join'])->name('.join');
+        Route::post('/games/{match}/invite', [OpenPlayController::class, 'invite'])->name('.invite');
+        Route::post('/games/{match}/close', [OpenPlayController::class, 'close'])->name('.close');
+
+        // A move a second at most is all chess needs; a page that sends more is not a person.
+        Route::post('/games/{match}/move', [OpenPlayController::class, 'move'])->middleware('throttle:120,1')->name('.move');
+        Route::post('/games/{match}/resign', [OpenPlayController::class, 'resign'])->name('.resign');
+    });
+
+    /*
+    | Chess tournaments: player against player. Anybody can look at the table,
+    | the bracket, the list of live games and any one game; taking part needs a
+    | signed-in player. "chess" is refused as a challenge address.
+    */
+    Route::prefix('games/chess')->name('games.chess')->group(function () {
+        Route::get('/', [ChessTournamentController::class, 'index']);
+        Route::get('/{chess}', [ChessTournamentController::class, 'show'])->name('.show');
+        Route::get('/{chess}/live', [ChessTournamentController::class, 'live'])->name('.live');
+        Route::get('/{chess}/live/{match}', [ChessTournamentController::class, 'watch'])->name('.watch');
+
+        Route::middleware('player')->group(function () {
+            Route::post('/{chess}/join', [ChessTournamentController::class, 'join'])->middleware('throttle:games-form')->name('.join');
+            Route::post('/{chess}/leave', [ChessTournamentController::class, 'leave'])->name('.leave');
+            Route::put('/{chess}/pieces', [ChessTournamentController::class, 'pieces'])->name('.pieces');
+            Route::post('/{chess}/pairings/{pairing}/ready', [ChessTournamentController::class, 'ready'])->name('.ready');
+            Route::get('/{chess}/play/{match}', [ChessTournamentController::class, 'play'])->name('.play');
+            Route::post('/{chess}/play/{match}/move', [ChessTournamentController::class, 'move'])->middleware('throttle:120,1')->name('.move');
+            Route::post('/{chess}/play/{match}/resign', [ChessTournamentController::class, 'resign'])->name('.resign');
+        });
+    });
+
     // One challenge. Open to anybody; a draft answers 404.
     Route::get('/games/{challenge:slug}', [ChallengeController::class, 'show'])->name('games.challenge');
 
@@ -110,6 +163,17 @@ Route::middleware(['web', 'games.enabled'])->group(function () {
 | the web group, and would look the challenge up before the cache could answer.
 */
 Route::middleware('games.enabled')->group(function () {
+    // How one Open Play game stands. Asked every second by both players, so no
+    // session either. Before the board feed: "open" is not a challenge.
+    Route::get('/games/open/games/{code}/state.json', OpenPlayStateController::class)
+        ->where('code', '[A-Z0-9]{4,12}')
+        ->name('games.open.state');
+
+    // Every live game of one chess tournament, for the list on the big screen.
+    Route::get('/games/chess/{slug}/live.json', [ChessTournamentController::class, 'feed'])
+        ->where('slug', '[A-Za-z0-9_-]{1,120}')
+        ->name('games.chess.feed');
+
     Route::get('/games/{slug}/board.json', BoardController::class)
         ->where('slug', '[A-Za-z0-9_-]{1,120}')
         ->name('games.board');

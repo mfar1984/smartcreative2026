@@ -63,6 +63,25 @@
                     </x-admin.field-row>
                 </x-admin.panel>
 
+                <x-admin.panel title="Open Play" icon="users">
+                    <x-admin.field-row label="Chess, open to everybody" help="Anybody who has signed in can create a game of chess, invite people, add friends and wait for an opponent, with no challenge and no join code." error="open_play">
+                        <div class="md:pt-1.5">
+                            <input type="hidden" name="open_play" value="0">
+                            <x-admin.toggle
+                                name="open_play"
+                                :checked="old('open_play', $values['open_play']) == '1'"
+                                label="Let players play each other"
+                                :disabled="! $canUpdate" />
+
+                            <p class="text-xs text-gray-500 mt-2 max-w-xl">
+                                Open Play games are friendly games. They never change a challenge's
+                                leaderboard. It stays closed while the master switch above is off;
+                                switching it off here closes the waiting room at once.
+                            </p>
+                        </div>
+                    </x-admin.field-row>
+                </x-admin.panel>
+
                 <x-admin.panel title="Public Pages" icon="globe">
                     <x-admin.field-row label="Board refresh" help="How often an open leaderboard page asks for new results." for="board_poll_seconds" :required="true" error="board_poll_seconds">
                         <div class="flex items-center gap-2">
