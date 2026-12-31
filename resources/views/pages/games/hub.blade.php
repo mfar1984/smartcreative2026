@@ -48,6 +48,25 @@
                 </a>
             @endif
 
+            {{-- Smart Words: its own page has the three ways to play. Shown while
+                 there is something on it to do. --}}
+            @if (App\Support\Games\GameSettings::openPlay() || App\Models\WordTournament::query()->shown()->where('status', '!=', App\Models\WordTournament::FINISHED)->exists())
+                <a href="{{ route('games.words') }}"
+                   class="group flex items-center gap-4 rounded-2xl border border-amber-400/50 bg-gradient-to-r from-[#0e1a3a] via-[#182650] to-[#27348b] p-5 sm:p-6 mb-8 shadow-sm hover:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/50 transition">
+                    <span class="flex gap-1 shrink-0" aria-hidden="true">
+                        @foreach (['K', 'A', 'T', 'A'] as $letter)
+                            <span class="w-8 h-9 sm:w-9 sm:h-10 rounded-md bg-amber-300 text-slate-900 text-lg font-black flex items-center justify-center shadow-[inset_0_-3px_0_#c99a00]">{{ $letter }}</span>
+                        @endforeach
+                    </span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block text-xs font-bold uppercase tracking-widest text-amber-300">Bahasa Melayu · English</span>
+                        <span class="block text-xl font-bold text-white mt-0.5">Smart Words</span>
+                        <span class="block text-sm text-indigo-100/80 mt-1">Make words on the board. Play a friend, or join a tournament.</span>
+                    </span>
+                    <span class="shrink-0 text-sm font-bold text-amber-300 group-hover:underline">Play</span>
+                </a>
+            @endif
+
             {{-- A quiz whose lobby is open or that is being played. --}}
             @foreach (App\Models\QuizSession::query()->whereIn('status', [App\Models\QuizSession::LOBBY, App\Models\QuizSession::PLAYING])->latest('id')->limit(3)->get() as $quiz)
                 <a href="{{ route('games.quiz.play', ['code' => $quiz->code]) }}"

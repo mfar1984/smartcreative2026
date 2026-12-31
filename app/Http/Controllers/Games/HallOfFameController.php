@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Games;
 
 use App\Http\Controllers\Controller;
 use App\Models\ChessTournament;
+use App\Models\WordTournament;
 use App\Models\GameChallenge;
 use App\Models\QuizSession;
 use Illuminate\Contracts\Database\Eloquent\Builder;
@@ -48,6 +49,17 @@ class HallOfFameController extends Controller
             ->each(fn (ChessTournament $one) => $one->setRelation('winners', $one->entries()->with('player')
                 ->whereNotNull('place')->where('place', '<=', $one->prize_places)->orderBy('place')->get()));
 
+        $words = WordTournament::query()
+            ->where('status', WordTournament::FINISHED)
+            ->where('hall_of_fame', true)
+            ->latest('finished_at')
+            ->limit(12)
+            ->get()
+            ->each(fn (WordTournament $one) => $one->setRelation('winners', $one->entries()->with('player')
+                ->whereNotNull('place')->where('place', '<=', $one->prize_places)->orderBy('place')->get()))
+            ->filter(fn (WordTournament $one) => $one->winners->isNotEmpty())
+            ->values();
+
         $quizzes = QuizSession::query()
             ->where('status', QuizSession::FINISHED)
             ->where('hall_of_fame', true)
@@ -59,6 +71,6 @@ class HallOfFameController extends Controller
             ->filter(fn (QuizSession $one) => $one->winners->isNotEmpty())
             ->values();
 
-        return view('pages.games.hall-of-fame', ['challenges' => $challenges, 'chess' => $chess, 'quizzes' => $quizzes]);
+        return view('pages.games.hall-of-fame', ['challenges' => $challenges, 'chess' => $chess, 'words' => $words, 'quizzes' => $quizzes]);
     }
 }

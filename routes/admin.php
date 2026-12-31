@@ -23,6 +23,8 @@ use App\Http\Controllers\Admin\Event\WifiController as EventWifiController;
 use App\Http\Controllers\Admin\Game\CatalogueController as GameCatalogueController;
 use App\Http\Controllers\Admin\Game\ChallengeController as GameChallengeController;
 use App\Http\Controllers\Admin\Game\ChessTournamentController as GameChessTournamentController;
+use App\Http\Controllers\Admin\Game\WordListController as GameWordListController;
+use App\Http\Controllers\Admin\Game\WordTournamentController as GameWordTournamentController;
 use App\Http\Controllers\Admin\Game\QuizController as GameQuizController;
 use App\Http\Controllers\Admin\Game\QuizSetController as GameQuizSetController;
 use App\Http\Controllers\Admin\Game\GameSettingsController;
@@ -1178,6 +1180,49 @@ Route::prefix('admin')->name('admin.')->group(function () {
                 ->middleware('permission:games.challenges.run')->name('chess.players.remove');
             Route::post('chess/{chess}/pairings/{pairing}/walkover', [GameChessTournamentController::class, 'walkover'])
                 ->middleware('permission:games.challenges.run')->name('chess.walkover');
+
+            /*
+            | Smart Words: tournaments, player against player, and the word
+            | lists the game is played with. They use the challenge
+            | permissions, as chess does. "list" and "create" come before
+            | {words}.
+            */
+            Route::get('words/list', [GameWordListController::class, 'index'])
+                ->middleware('permission:games.challenges.view')->name('words.list');
+            Route::post('words/list', [GameWordListController::class, 'store'])
+                ->middleware('permission:games.challenges.update')->name('words.list.store');
+            Route::post('words/list/import', [GameWordListController::class, 'import'])
+                ->middleware('permission:games.challenges.update')->name('words.list.import');
+            Route::delete('words/list/{change}', [GameWordListController::class, 'destroy'])
+                ->whereNumber('change')->middleware('permission:games.challenges.update')->name('words.list.destroy');
+
+            Route::get('words', [GameWordTournamentController::class, 'index'])
+                ->middleware('permission:games.challenges.view')->name('words.index');
+            Route::get('words/create', [GameWordTournamentController::class, 'create'])
+                ->middleware('permission:games.challenges.create')->name('words.create');
+            Route::post('words', [GameWordTournamentController::class, 'store'])
+                ->middleware('permission:games.challenges.create')->name('words.store');
+            Route::get('words/{words}', [GameWordTournamentController::class, 'show'])
+                ->middleware('permission:games.challenges.view')->name('words.show');
+            Route::get('words/{words}/edit', [GameWordTournamentController::class, 'edit'])
+                ->middleware('permission:games.challenges.update')->name('words.edit');
+            Route::put('words/{words}', [GameWordTournamentController::class, 'update'])
+                ->middleware('permission:games.challenges.update')->name('words.update');
+            Route::delete('words/{words}', [GameWordTournamentController::class, 'destroy'])
+                ->middleware('permission:games.challenges.delete')->name('words.destroy');
+            Route::delete('words/{words}/sponsors/{index}', [GameWordTournamentController::class, 'removeSponsor'])
+                ->whereNumber('index')->middleware('permission:games.challenges.update')->name('words.sponsors.remove');
+
+            Route::post('words/{words}/open', [GameWordTournamentController::class, 'open'])
+                ->middleware('permission:games.challenges.run')->name('words.open');
+            Route::post('words/{words}/start', [GameWordTournamentController::class, 'start'])
+                ->middleware('permission:games.challenges.run')->name('words.start');
+            Route::post('words/{words}/players', [GameWordTournamentController::class, 'addPlayer'])
+                ->middleware('permission:games.challenges.run')->name('words.players.add');
+            Route::delete('words/{words}/players/{player}', [GameWordTournamentController::class, 'removePlayer'])
+                ->middleware('permission:games.challenges.run')->name('words.players.remove');
+            Route::post('words/{words}/pairings/{wordPairing}/walkover', [GameWordTournamentController::class, 'walkover'])
+                ->middleware('permission:games.challenges.run')->name('words.walkover');
 
             /*
             | Smart Quiz: a live quiz on the big screen, answered from phones.

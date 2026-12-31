@@ -222,7 +222,7 @@ class ChallengeFormTest extends GamesTestCase
                 ->assertSessionHasErrors('slug');
         }
 
-        $this->assertSame(['hall-of-fame', 'join', 'verify', 'me', 'logout', 'attempts', 'open', 'chess', 'quiz'], GameChallenge::RESERVED_SLUGS);
+        $this->assertSame(['hall-of-fame', 'join', 'verify', 'me', 'logout', 'attempts', 'open', 'chess', 'quiz', 'words'], GameChallenge::RESERVED_SLUGS);
         $this->assertSame(0, GameChallenge::count());
     }
 

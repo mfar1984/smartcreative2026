@@ -267,6 +267,15 @@ class AdminNavigation
                                 'permission' => 'games.challenges.view',
                             ],
                             [
+                                // Smart Words: tournaments of the word game,
+                                // and the word lists every word game is
+                                // played with.
+                                'label' => 'Words',
+                                'route' => 'admin.games.words.index',
+                                'active' => 'admin.games.words.*',
+                                'permission' => 'games.challenges.view',
+                            ],
+                            [
                                 'label' => 'Leaderboard',
                                 'route' => 'admin.games.leaderboard.index',
                                 'active' => ['admin.games.leaderboard.*', 'admin.games.results.*'],

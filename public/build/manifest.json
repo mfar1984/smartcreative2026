@@ -44,12 +44,23 @@
       "assets/stage-BADrRcIB.css"
     ]
   },
+  "_table-DDcAiapH.css": {
+    "file": "assets/table-DDcAiapH.css",
+    "src": "_table-DDcAiapH.css"
+  },
+  "_table-DIfRtKpp.js": {
+    "file": "assets/table-DIfRtKpp.js",
+    "name": "table",
+    "css": [
+      "assets/table-DDcAiapH.css"
+    ]
+  },
   "_three.module-CaMSEU2p.js": {
     "file": "assets/three.module-CaMSEU2p.js",
     "name": "three.module"
   },
   "resources/css/app.css": {
-    "file": "assets/app-bGFCzT2i.css",
+    "file": "assets/app-CPithhfS.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -259,6 +270,40 @@
     ],
     "css": [
       "assets/main-Cp-eiR8o.css"
+    ]
+  },
+  "resources/js/games/words/live.js": {
+    "file": "assets/live-D3mYDB4C.js",
+    "name": "live",
+    "src": "resources/js/games/words/live.js",
+    "isEntry": true,
+    "imports": [
+      "_table-DIfRtKpp.js",
+      "_api-D4aeiLdp.js"
+    ],
+    "css": [
+      "assets/live-DRFw7iHQ.css"
+    ]
+  },
+  "resources/js/games/words/main.js": {
+    "file": "assets/main-Dd7od_Pw.js",
+    "name": "main",
+    "src": "resources/js/games/words/main.js",
+    "isEntry": true,
+    "imports": [
+      "_table-DIfRtKpp.js",
+      "_api-D4aeiLdp.js",
+      "_clock-DYFpKKfD.js"
+    ]
+  },
+  "resources/js/games/words/match.js": {
+    "file": "assets/match-BhXF_fIF.js",
+    "name": "match",
+    "src": "resources/js/games/words/match.js",
+    "isEntry": true,
+    "imports": [
+      "_table-DIfRtKpp.js",
+      "_api-D4aeiLdp.js"
     ]
   }
 }

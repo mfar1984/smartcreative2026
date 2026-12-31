@@ -3,6 +3,7 @@
 use App\Games\Chess\ChessGame;
 use App\Games\Puzzle\PuzzleGame;
 use App\Games\Rally\RallyGame;
+use App\Games\Words\WordsGame;
 
 return [
 
@@ -27,6 +28,7 @@ return [
         'rally' => RallyGame::class,
         'puzzle' => PuzzleGame::class,
         'chess' => ChessGame::class,
+        'words' => WordsGame::class,
     ],
 
 ];

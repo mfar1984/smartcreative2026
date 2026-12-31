@@ -11,6 +11,9 @@ use App\Http\Controllers\Games\OpenPlayStateController;
 use App\Http\Controllers\Games\ProfileController;
 use App\Http\Controllers\Games\QuizController;
 use App\Http\Controllers\Games\SignInController;
+use App\Http\Controllers\Games\WordOpenPlayController;
+use App\Http\Controllers\Games\WordsController;
+use App\Http\Controllers\Games\WordTournamentController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -125,6 +128,46 @@ Route::middleware(['web', 'games.enabled'])->group(function () {
     });
 
     /*
+    | Smart Words: words made on a board. Its front page shows the three ways to
+    | play: against the computer (a challenge like any other), against another
+    | player (Open Play, behind the same switch as chess) and in a tournament.
+    | Anybody can look at a tournament and its games; taking part needs a
+    | signed-in player. "words" is refused as a challenge address, and "open" as
+    | a tournament's.
+    */
+    Route::prefix('games/words')->name('games.words')->group(function () {
+        Route::get('/', [WordsController::class, 'index']);
+
+        Route::middleware('player')->prefix('open')->name('.open')->group(function () {
+            Route::get('/create', [WordOpenPlayController::class, 'create'])->name('.create');
+            Route::post('/games', [WordOpenPlayController::class, 'store'])->middleware('throttle:games-form')->name('.store');
+            Route::post('/find', [WordOpenPlayController::class, 'find'])->middleware('throttle:games-form')->name('.find');
+
+            Route::get('/games/{match}', [WordOpenPlayController::class, 'room'])->name('.room');
+            Route::post('/games/{match}/join', [WordOpenPlayController::class, 'join'])->name('.join');
+            Route::post('/games/{match}/invite', [WordOpenPlayController::class, 'invite'])->name('.invite');
+            Route::post('/games/{match}/close', [WordOpenPlayController::class, 'close'])->name('.close');
+
+            // A wrong word is a turn tried again, so more than chess needs; still far more than a person sends.
+            Route::post('/games/{match}/move', [WordOpenPlayController::class, 'move'])->middleware('throttle:120,1')->name('.move');
+            Route::post('/games/{match}/resign', [WordOpenPlayController::class, 'resign'])->name('.resign');
+        });
+
+        Route::get('/{words}', [WordTournamentController::class, 'show'])->name('.show');
+        Route::get('/{words}/live', [WordTournamentController::class, 'live'])->name('.live');
+        Route::get('/{words}/live/{match}', [WordTournamentController::class, 'watch'])->name('.watch');
+
+        Route::middleware('player')->group(function () {
+            Route::post('/{words}/join', [WordTournamentController::class, 'join'])->middleware('throttle:games-form')->name('.join');
+            Route::post('/{words}/leave', [WordTournamentController::class, 'leave'])->name('.leave');
+            Route::post('/{words}/pairings/{pairing}/ready', [WordTournamentController::class, 'ready'])->name('.ready');
+            Route::get('/{words}/play/{match}', [WordTournamentController::class, 'play'])->name('.play');
+            Route::post('/{words}/play/{match}/move', [WordTournamentController::class, 'move'])->middleware('throttle:120,1')->name('.move');
+            Route::post('/{words}/play/{match}/resign', [WordTournamentController::class, 'resign'])->name('.resign');
+        });
+    });
+
+    /*
     | Smart Quiz: a live quiz on a big screen, answered from phones. The code
     | is what the QR on the big screen carries. No sign-in here: a session
     | that asks for registered players says so on its own page. "quiz" is
@@ -188,6 +231,22 @@ Route::middleware('games.enabled')->group(function () {
     Route::get('/games/chess/{slug}/live.json', [ChessTournamentController::class, 'feed'])
         ->where('slug', '[A-Za-z0-9_-]{1,120}')
         ->name('games.chess.feed');
+
+    // How one Smart Words game between two players stands. A player's page says
+    // which seat is its own with a token in a header, and is handed that hand.
+    Route::get('/games/words/games/{code}/state.json', [WordsController::class, 'state'])
+        ->where('code', '[A-Z0-9]{4,12}')
+        ->name('games.words.state');
+
+    // Every live game of one Smart Words tournament, for the big screen.
+    Route::get('/games/words/{slug}/live.json', [WordTournamentController::class, 'feed'])
+        ->where('slug', '[A-Za-z0-9_-]{1,120}')
+        ->name('games.words.feed');
+
+    // The word list of one language, for the page that plays against the computer.
+    Route::get('/games/words/list/{language}.txt', [WordsController::class, 'list'])
+        ->where('language', '[a-z]{2}')
+        ->name('games.words.list');
 
     /*
     | How one quiz session stands, and one phone's answer to its open question.

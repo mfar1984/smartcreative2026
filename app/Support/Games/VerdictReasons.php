@@ -55,7 +55,17 @@ final class VerdictReasons
         'chess_reply' => 'The computer\'s moves are not the ones the computer plays',
         'chess_unfinished' => 'The game does not end with the computer checkmated',
 
+        // The word game's reading of the recording (WordsTraceValidator).
+        'words_malformed' => 'The recording of the game was missing or unreadable',
+        'words_timing' => 'The times of the turns do not add up to the time the game took',
+        'words_hand' => 'A letter was played that was not in the hand that played it',
+        'words_board' => 'A turn was made that the board does not allow',
+        'words_word' => 'A word was played that is not in the word list',
+        'words_score' => 'The points reported are not the points the turns make',
+        'words_turns' => 'More turns were taken than the round allows, or out of order',
+
         // Flags: the result counts, and is worth a look.
+        'words_pace' => 'Every turn made faster than a person reads a board',
         'chess_pace' => 'Every move made faster than a person reads a board',
         'chess_regular' => 'Every move made after the same wait',
         'puzzle_pace' => 'Every piece placed faster than people manage',

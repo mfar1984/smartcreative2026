@@ -36,6 +36,15 @@
                 <a href="{{ route('games.open.create') }}" class="{{ $gold }}">Create A Game</a>
             </div>
 
+            {{-- The other game that is played between two players. --}}
+            <a href="{{ route('games.words') }}#open" class="{{ $card }} flex items-center justify-between gap-4 p-4 mt-4 hover:border-amber-400/70 transition">
+                <span class="min-w-0">
+                    <span class="block text-base font-bold text-white">Smart Words</span>
+                    <span class="block text-sm text-slate-400 mt-0.5">Make words on a board against another player, in Bahasa Melayu or English. Same icon, same friends.</span>
+                </span>
+                <span class="shrink-0 text-sm font-bold text-amber-300">Play</span>
+            </a>
+
             {{-- Games this player is in and has not finished. --}}
             @if ($mine->isNotEmpty())
                 <h2 class="{{ $heading }} mt-8 mb-3">Your game</h2>

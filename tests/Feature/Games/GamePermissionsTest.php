@@ -142,18 +142,18 @@ class GamePermissionsTest extends GamesTestCase
         $this->assertNull($this->gamesMenuFor($this->userWithRole('referee')));
     }
 
-    public function test_the_group_holds_eight_items_in_order_for_somebody_who_may_see_them_all(): void
+    public function test_the_group_holds_nine_items_in_order_for_somebody_who_may_see_them_all(): void
     {
         $this->assertSame(
-            ['Challenges', 'Chess', 'Quiz', 'Leaderboard', 'Winners', 'Players', 'Catalogue', 'Settings'],
+            ['Challenges', 'Chess', 'Quiz', 'Words', 'Leaderboard', 'Winners', 'Players', 'Catalogue', 'Settings'],
             $this->gamesMenuFor($this->userWithRole('administrator')),
         );
     }
 
-    public function test_a_game_marshal_sees_six_items_and_no_configuration(): void
+    public function test_a_game_marshal_sees_seven_items_and_no_configuration(): void
     {
         $this->assertSame(
-            ['Challenges', 'Chess', 'Quiz', 'Leaderboard', 'Winners', 'Players'],
+            ['Challenges', 'Chess', 'Quiz', 'Words', 'Leaderboard', 'Winners', 'Players'],
             $this->gamesMenuFor($this->userWithRole('game-marshal')),
         );
     }

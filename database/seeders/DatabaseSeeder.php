@@ -22,6 +22,7 @@ class DatabaseSeeder extends Seeder
             AdminUserSeeder::class,
             EventSeeder::class,
             GameCatalogueSeeder::class,
+            WordListSeeder::class,
         ]);
     }
 }

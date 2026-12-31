@@ -58,6 +58,14 @@ class GameCatalogueSeeder extends Seeder
                 'is_active' => true,
                 'sort_order' => 30,
             ],
+            [
+                'slug' => 'words',
+                'name' => 'Smart Words',
+                'description' => 'Make words on the board against the computer. Highest score wins.',
+                'result_kind' => Game::SCORE_DESC,
+                'is_active' => true,
+                'sort_order' => 40,
+            ],
         ];
     }
 }

@@ -29,6 +29,11 @@ export default defineConfig({
                 // Smart Quiz: the phone's page and the big screen. Plain DOM, no three.js.
                 'resources/js/games/quiz/play.js',
                 'resources/js/games/quiz/screen.js',
+                // Smart Words: against the computer, between two players, and the
+                // list of a tournament's live games. Plain DOM, no three.js.
+                'resources/js/games/words/main.js',
+                'resources/js/games/words/match.js',
+                'resources/js/games/words/live.js',
             ],
             refresh: true,
         }),

@@ -61,6 +61,30 @@
                 </div>
             @endif
 
+            {{-- Smart Words tournaments whose staff asked for the winners to be kept here. --}}
+            @if ($words->isNotEmpty() && $challenges->onFirstPage())
+                <h2 class="text-xs font-bold uppercase tracking-widest text-gray-500 mb-3">Smart Words champions</h2>
+
+                <div class="grid gap-4 md:grid-cols-2 mb-10">
+                    @foreach ($words as $cup)
+                        <a href="{{ route('games.words.show', $cup) }}"
+                           class="block rounded-2xl border border-indigo-800 bg-gradient-to-br from-[#182650] to-[#0e1a3a] p-5 shadow-sm hover:border-amber-400 transition">
+                            <span class="block text-base font-bold text-white break-words">{{ $cup->name }}</span>
+                            <span class="block text-xs text-indigo-200/70 mt-0.5">{{ $cup->languageText() }} · {{ $cup->finished_at?->format('j F Y') }}</span>
+
+                            <span class="block mt-4 space-y-2">
+                                @foreach ($cup->winners as $winner)
+                                    <span class="flex items-center gap-3 text-sm text-slate-100">
+                                        @include('pages.games.chess.badge', ['place' => $winner->place, 'size' => 'w-9 h-9 text-xs'])
+                                        <span class="font-semibold truncate">{{ $winner->player?->label() ?? 'A player who has left' }}</span>
+                                    </span>
+                                @endforeach
+                            </span>
+                        </a>
+                    @endforeach
+                </div>
+            @endif
+
             {{-- Quizzes whose host asked for the winners to be kept here. --}}
             @if ($quizzes->isNotEmpty() && $challenges->onFirstPage())
                 <h2 class="text-xs font-bold uppercase tracking-widest text-gray-500 mb-3">Smart Quiz winners</h2>

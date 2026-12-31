@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+    <title>Smart Words · dev</title>
+    <style>html, body { margin: 0; height: 100%; background: #0e1a3a; }</style>
+    <!-- No server here: the game runs as Test Drive, with the starter word list read straight from the project. -->
+    <script type="application/json" id="game-config">{"game": {"language": "ms", "size": 13, "look": "paper", "level": "medium", "turns": 10, "words_url": "/database/data/words/ms.txt"}}</script>
+</head>
+<body>
+    <div id="words-root"></div>
+    <script type="module" src="../main.js"></script>
+</body>
+</html>

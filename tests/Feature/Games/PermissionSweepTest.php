@@ -77,6 +77,14 @@ class PermissionSweepTest extends GamesTestCase
             'name' => 'Sweeper', 'name_key' => 'sweeper', 'token_hash' => hash('sha256', 'sweep'),
         ]);
 
+        // A Smart Words tournament taking players, with one game laid out, and one change to its word list.
+        $words = \App\Models\WordTournament::create(['name' => 'Sweep Words', 'slug' => 'sweep-words', 'status' => 'registration']);
+        $wordPairing = \App\Models\WordPairing::create([
+            'word_tournament_id' => $words->id, 'stage' => 'league', 'round' => 1, 'slot' => 1,
+            'key' => 'R1.1', 'label' => 'Round 1 · Board 1', 'a_id' => $player->id, 'status' => 'pending',
+        ]);
+        $change = \App\Models\WordChange::create(['language' => 'ms', 'word' => 'SAPU', 'change' => 'added']);
+
         $this->parameters = [
             'picture' => \App\Models\GamePuzzlePicture::create([
                 'name' => 'Expo Poster',
@@ -100,6 +108,9 @@ class PermissionSweepTest extends GamesTestCase
             'set' => $set,
             'question' => $question,
             'quizPlayer' => $quizPlayer,
+            'words' => $words,
+            'wordPairing' => $wordPairing,
+            'change' => $change,
         ];
     }
 

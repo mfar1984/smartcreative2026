@@ -12,6 +12,7 @@
         "build:trace-fixtures": "node resources/js/games/rally/tools/build-trace-fixtures.mjs",
         "build:puzzle-fixtures": "node resources/js/games/puzzle/tools/build-trace-fixtures.mjs",
         "build:chess-fixtures": "node resources/js/games/chess/tools/build-fixtures.mjs",
+        "build:words-fixtures": "node resources/js/games/words/tools/build-fixtures.mjs",
         "test:sim": "node --test \"resources/js/games/rally/sim/*.test.js\" \"resources/js/games/puzzle/core/*.test.js\" \"resources/js/games/chess/core/*.test.js\"",
         "games:load": "node resources/js/games/tools/load-rehearsal.mjs"
     },
