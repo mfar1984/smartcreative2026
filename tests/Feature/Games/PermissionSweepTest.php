@@ -64,6 +64,19 @@ class PermissionSweepTest extends GamesTestCase
             'key' => 'R1.1', 'label' => 'Round 1 · Board 1', 'a_id' => $player->id, 'status' => 'pending',
         ]);
 
+        // A quiz in its lobby, with a question in its set and one player.
+        $set = \App\Models\QuizSet::create(['name' => 'Sweep Set']);
+        $question = $set->questions()->create([
+            'position' => 1, 'text' => 'Sweep?', 'answers' => ['A', 'B', 'C', 'D'], 'correct' => 0, 'seconds' => 20, 'points' => 'standard',
+        ]);
+        $quiz = \App\Models\QuizSession::create([
+            'quiz_set_id' => $set->id, 'name' => 'Sweep Quiz', 'code' => '135790', 'status' => 'lobby',
+            'questions' => [$question->forSession()],
+        ]);
+        $quizPlayer = $quiz->players()->create([
+            'name' => 'Sweeper', 'name_key' => 'sweeper', 'token_hash' => hash('sha256', 'sweep'),
+        ]);
+
         $this->parameters = [
             'picture' => \App\Models\GamePuzzlePicture::create([
                 'name' => 'Expo Poster',
@@ -83,6 +96,10 @@ class PermissionSweepTest extends GamesTestCase
             'chess' => $chess,
             'pairing' => $pairing,
             'index' => 0,
+            'quiz' => $quiz,
+            'set' => $set,
+            'question' => $question,
+            'quizPlayer' => $quizPlayer,
         ];
     }
 

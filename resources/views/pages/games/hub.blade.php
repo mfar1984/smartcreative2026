@@ -48,6 +48,20 @@
                 </a>
             @endif
 
+            {{-- A quiz whose lobby is open or that is being played. --}}
+            @foreach (App\Models\QuizSession::query()->whereIn('status', [App\Models\QuizSession::LOBBY, App\Models\QuizSession::PLAYING])->latest('id')->limit(3)->get() as $quiz)
+                <a href="{{ route('games.quiz.play', ['code' => $quiz->code]) }}"
+                   class="group flex items-center gap-4 rounded-2xl border border-amber-400/50 bg-gradient-to-r from-[#17123B] via-[#241C55] to-[#17123B] p-5 sm:p-6 mb-8 shadow-sm hover:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/50 transition">
+                    <img src="{{ asset(App\Models\QuizPlayer::avatarPath(1)) }}" alt="" width="64" height="64" class="w-14 h-14 sm:w-16 sm:h-16 rounded-full shrink-0">
+                    <span class="min-w-0 flex-1">
+                        <span class="block text-xs font-bold uppercase tracking-widest text-amber-300">Smart Quiz · {{ $quiz->stageText() }}</span>
+                        <span class="block text-xl font-bold text-white mt-0.5 break-words">{{ $quiz->name }}</span>
+                        <span class="block text-sm text-indigo-100/80 mt-1">Answer from your phone. Code {{ $quiz->spacedCode() }}.</span>
+                    </span>
+                    <span class="shrink-0 text-sm font-bold text-amber-300 group-hover:underline">Join</span>
+                </a>
+            @endforeach
+
             {{-- Chess tournaments that are taking players or being played. --}}
             @foreach (App\Models\ChessTournament::query()->shown()->where('status', '!=', App\Models\ChessTournament::FINISHED)->latest('id')->limit(3)->get() as $cup)
                 <a href="{{ route('games.chess.show', $cup) }}"

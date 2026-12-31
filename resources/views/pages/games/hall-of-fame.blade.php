@@ -61,6 +61,33 @@
                 </div>
             @endif
 
+            {{-- Quizzes whose host asked for the winners to be kept here. --}}
+            @if ($quizzes->isNotEmpty() && $challenges->onFirstPage())
+                <h2 class="text-xs font-bold uppercase tracking-widest text-gray-500 mb-3">Smart Quiz winners</h2>
+
+                <div class="grid gap-4 md:grid-cols-2 mb-10">
+                    @foreach ($quizzes as $quiz)
+                        <div class="rounded-2xl border border-indigo-900 bg-gradient-to-br from-[#241C55] to-[#17123B] p-5 shadow-sm">
+                            <span class="block text-base font-bold text-white break-words">{{ $quiz->name }}</span>
+                            <span class="block text-xs text-indigo-200/80 mt-0.5">{{ $quiz->finished_at?->format('j F Y') }}</span>
+
+                            <span class="block mt-4 space-y-2">
+                                @foreach ($quiz->winners as $winner)
+                                    <span class="flex items-center gap-3 text-sm text-white">
+                                        @include('pages.games.chess.badge', ['place' => $winner->place, 'size' => 'w-9 h-9 text-xs'])
+                                        @if ($winner->avatarUrl())
+                                            <img src="{{ $winner->avatarUrl() }}" alt="" width="32" height="32" class="w-8 h-8 rounded-full shrink-0">
+                                        @endif
+                                        <span class="font-semibold truncate">{{ $winner->name }}</span>
+                                        <span class="ml-auto shrink-0 text-xs text-indigo-200/80 tabular-nums">{{ number_format($winner->score) }} points</span>
+                                    </span>
+                                @endforeach
+                            </span>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+
             @forelse ($challenges as $challenge)
                 @php
                     $overall = $challenge->winners->where('round_sequence', 0)->values();

@@ -26,6 +26,9 @@ export default defineConfig({
                 'resources/js/games/chess/match.js',
                 // The list of live games of a chess tournament: no three.js at all.
                 'resources/js/games/chess/live.js',
+                // Smart Quiz: the phone's page and the big screen. Plain DOM, no three.js.
+                'resources/js/games/quiz/play.js',
+                'resources/js/games/quiz/screen.js',
             ],
             refresh: true,
         }),

@@ -4,6 +4,7 @@ namespace App\Support\Games;
 
 use App\Models\GameChallenge;
 use App\Models\GameWinner;
+use App\Models\QuizSession;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -86,7 +87,8 @@ final class PublicGames
             return false;
         }
 
-        return self::$hallOfFame ??= GameWinner::query()->shown()->exists();
+        return self::$hallOfFame ??= GameWinner::query()->shown()->exists()
+            || QuizSession::query()->where('status', QuizSession::FINISHED)->where('hall_of_fame', true)->exists();
     }
 
     /** Whether a round is being played somewhere this minute. */

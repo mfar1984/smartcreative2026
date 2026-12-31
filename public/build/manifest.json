@@ -7,9 +7,27 @@
     "file": "assets/clock-DYFpKKfD.js",
     "name": "clock"
   },
+  "_qrcode-QMPRWlhW.js": {
+    "file": "assets/qrcode-QMPRWlhW.js",
+    "name": "qrcode"
+  },
   "_rules-BpSTfzOE.js": {
     "file": "assets/rules-BpSTfzOE.js",
     "name": "rules"
+  },
+  "_shared-B1_uKfp6.css": {
+    "file": "assets/shared-B1_uKfp6.css",
+    "src": "_shared-B1_uKfp6.css"
+  },
+  "_shared-C7UWQxYy.js": {
+    "file": "assets/shared-C7UWQxYy.js",
+    "name": "shared",
+    "imports": [
+      "_qrcode-QMPRWlhW.js"
+    ],
+    "css": [
+      "assets/shared-B1_uKfp6.css"
+    ]
   },
   "_stage-BADrRcIB.css": {
     "file": "assets/stage-BADrRcIB.css",
@@ -31,7 +49,7 @@
     "name": "three.module"
   },
   "resources/css/app.css": {
-    "file": "assets/app-6oyT-Ho4.css",
+    "file": "assets/app-bGFCzT2i.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -130,10 +148,13 @@
     ]
   },
   "resources/js/games/board/qr.js": {
-    "file": "assets/qr-BPtwH0fp.js",
+    "file": "assets/qr-C-XeJW8D.js",
     "name": "qr",
     "src": "resources/js/games/board/qr.js",
-    "isEntry": true
+    "isEntry": true,
+    "imports": [
+      "_qrcode-QMPRWlhW.js"
+    ]
   },
   "resources/js/games/chess/live.js": {
     "file": "assets/live-D_j8GQSi.js",
@@ -186,6 +207,30 @@
     ],
     "css": [
       "assets/main-DbROiNRf.css"
+    ]
+  },
+  "resources/js/games/quiz/play.js": {
+    "file": "assets/play-CigkFFg6.js",
+    "name": "play",
+    "src": "resources/js/games/quiz/play.js",
+    "isEntry": true,
+    "imports": [
+      "_shared-C7UWQxYy.js",
+      "_api-D4aeiLdp.js",
+      "_clock-DYFpKKfD.js",
+      "_qrcode-QMPRWlhW.js"
+    ]
+  },
+  "resources/js/games/quiz/screen.js": {
+    "file": "assets/screen-E0AEpl0S.js",
+    "name": "screen",
+    "src": "resources/js/games/quiz/screen.js",
+    "isEntry": true,
+    "imports": [
+      "_shared-C7UWQxYy.js",
+      "_api-D4aeiLdp.js",
+      "_clock-DYFpKKfD.js",
+      "_qrcode-QMPRWlhW.js"
     ]
   },
   "resources/js/games/rally/main.js": {

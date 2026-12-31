@@ -258,6 +258,15 @@ class AdminNavigation
                                 'permission' => 'games.challenges.view',
                             ],
                             [
+                                // Smart Quiz: a live quiz on the big screen,
+                                // answered from phones. Sessions and the
+                                // question bank are both under this item.
+                                'label' => 'Quiz',
+                                'route' => 'admin.games.quiz.index',
+                                'active' => 'admin.games.quiz.*',
+                                'permission' => 'games.challenges.view',
+                            ],
+                            [
                                 'label' => 'Leaderboard',
                                 'route' => 'admin.games.leaderboard.index',
                                 'active' => ['admin.games.leaderboard.*', 'admin.games.results.*'],

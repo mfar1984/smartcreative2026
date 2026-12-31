@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Games;
 use App\Http\Controllers\Controller;
 use App\Models\ChessTournament;
 use App\Models\GameChallenge;
+use App\Models\QuizSession;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 
 /**
@@ -20,6 +21,9 @@ use Illuminate\Contracts\Database\Eloquent\Builder;
  * Chess tournaments have no prize record of that kind: who won one is where
  * its bracket or its league table left them, so their winning places are read
  * straight from the tournament and shown above the challenges.
+ *
+ * A quiz is the same: its places are where the points left the players when it
+ * ended, and only a quiz whose host asked for it is shown.
  */
 class HallOfFameController extends Controller
 {
@@ -44,6 +48,17 @@ class HallOfFameController extends Controller
             ->each(fn (ChessTournament $one) => $one->setRelation('winners', $one->entries()->with('player')
                 ->whereNotNull('place')->where('place', '<=', $one->prize_places)->orderBy('place')->get()));
 
-        return view('pages.games.hall-of-fame', ['challenges' => $challenges, 'chess' => $chess]);
+        $quizzes = QuizSession::query()
+            ->where('status', QuizSession::FINISHED)
+            ->where('hall_of_fame', true)
+            ->latest('finished_at')
+            ->limit(12)
+            ->get()
+            ->each(fn (QuizSession $one) => $one->setRelation('winners', $one->activePlayers()
+                ->whereNotNull('place')->where('place', '<=', $one->prize_places)->orderBy('place')->get()))
+            ->filter(fn (QuizSession $one) => $one->winners->isNotEmpty())
+            ->values();
+
+        return view('pages.games.hall-of-fame', ['challenges' => $challenges, 'chess' => $chess, 'quizzes' => $quizzes]);
     }
 }

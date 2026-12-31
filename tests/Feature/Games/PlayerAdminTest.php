@@ -31,6 +31,10 @@ class PlayerAdminTest extends GamesTestCase
         parent::setUp();
 
         $this->switchGames(true);
+
+        // The challenges here run on Saturday 12 December 2026. Without a fixed
+        // clock they stop opening once the real calendar has passed that day.
+        $this->atNineInTheMorning();
         Mail::fake();
 
         $this->staff = $this->superAdmin();

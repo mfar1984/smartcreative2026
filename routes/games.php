@@ -9,6 +9,7 @@ use App\Http\Controllers\Games\HubController;
 use App\Http\Controllers\Games\OpenPlayController;
 use App\Http\Controllers\Games\OpenPlayStateController;
 use App\Http\Controllers\Games\ProfileController;
+use App\Http\Controllers\Games\QuizController;
 use App\Http\Controllers\Games\SignInController;
 use Illuminate\Support\Facades\Route;
 
@@ -123,6 +124,20 @@ Route::middleware(['web', 'games.enabled'])->group(function () {
         });
     });
 
+    /*
+    | Smart Quiz: a live quiz on a big screen, answered from phones. The code
+    | is what the QR on the big screen carries. No sign-in here: a session
+    | that asks for registered players says so on its own page. "quiz" is
+    | refused as a challenge address.
+    */
+    Route::prefix('games/quiz')->name('games.quiz')->group(function () {
+        Route::get('/', [QuizController::class, 'index']);
+        Route::get('/{code}', [QuizController::class, 'play'])->where('code', '[0-9]{6}')->name('.play');
+        Route::get('/{code}/screen', [QuizController::class, 'screen'])->where('code', '[0-9]{6}')->name('.screen');
+        Route::post('/{code}/join', [QuizController::class, 'join'])->where('code', '[0-9]{6}')
+            ->middleware('throttle:games-form')->name('.join');
+    });
+
     // One challenge. Open to anybody; a draft answers 404.
     Route::get('/games/{challenge:slug}', [ChallengeController::class, 'show'])->name('games.challenge');
 
@@ -173,6 +188,21 @@ Route::middleware('games.enabled')->group(function () {
     Route::get('/games/chess/{slug}/live.json', [ChessTournamentController::class, 'feed'])
         ->where('slug', '[A-Za-z0-9_-]{1,120}')
         ->name('games.chess.feed');
+
+    /*
+    | How one quiz session stands, and one phone's answer to its open question.
+    | A hall of phones asks the first about once a second, so neither has a
+    | session. A phone says who it is with the token it was handed when it
+    | joined, in a header. The answers are not throttled: a venue is one IP
+    | address, a player has one answer a question, and a second is refused by
+    | the table itself.
+    */
+    Route::get('/games/quiz/{code}/state.json', [QuizController::class, 'state'])
+        ->where('code', '[0-9]{6}')
+        ->name('games.quiz.state');
+    Route::post('/games/quiz/{code}/answer', [QuizController::class, 'answer'])
+        ->where('code', '[0-9]{6}')
+        ->name('games.quiz.answer');
 
     Route::get('/games/{slug}/board.json', BoardController::class)
         ->where('slug', '[A-Za-z0-9_-]{1,120}')

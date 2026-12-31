@@ -47,7 +47,7 @@ class GameChallenge extends Model
      * Words a challenge may not use as its public address, because /games/<word>
      * is already a page of its own and would be reached instead.
      */
-    public const RESERVED_SLUGS = ['hall-of-fame', 'join', 'verify', 'me', 'logout', 'attempts', 'open', 'chess'];
+    public const RESERVED_SLUGS = ['hall-of-fame', 'join', 'verify', 'me', 'logout', 'attempts', 'open', 'chess', 'quiz'];
 
     protected $fillable = [
         'event_id',

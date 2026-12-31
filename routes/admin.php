@@ -23,6 +23,8 @@ use App\Http\Controllers\Admin\Event\WifiController as EventWifiController;
 use App\Http\Controllers\Admin\Game\CatalogueController as GameCatalogueController;
 use App\Http\Controllers\Admin\Game\ChallengeController as GameChallengeController;
 use App\Http\Controllers\Admin\Game\ChessTournamentController as GameChessTournamentController;
+use App\Http\Controllers\Admin\Game\QuizController as GameQuizController;
+use App\Http\Controllers\Admin\Game\QuizSetController as GameQuizSetController;
 use App\Http\Controllers\Admin\Game\GameSettingsController;
 use App\Http\Controllers\Admin\Game\LeaderboardController as GameLeaderboardController;
 use App\Http\Controllers\Admin\Game\PlayerController as GamePlayerController;
@@ -1176,6 +1178,60 @@ Route::prefix('admin')->name('admin.')->group(function () {
                 ->middleware('permission:games.challenges.run')->name('chess.players.remove');
             Route::post('chess/{chess}/pairings/{pairing}/walkover', [GameChessTournamentController::class, 'walkover'])
                 ->middleware('permission:games.challenges.run')->name('chess.walkover');
+
+            /*
+            | Smart Quiz: a live quiz on the big screen, answered from phones.
+            | The question bank (sets) and the sessions that play them. They
+            | use the challenge permissions, as chess does. "sets" and "create"
+            | come before {quiz}.
+            */
+            Route::get('quiz/sets', [GameQuizSetController::class, 'index'])
+                ->middleware('permission:games.challenges.view')->name('quiz.sets.index');
+            Route::post('quiz/sets', [GameQuizSetController::class, 'store'])
+                ->middleware('permission:games.challenges.create')->name('quiz.sets.store');
+            Route::get('quiz/sets/{set}', [GameQuizSetController::class, 'show'])
+                ->middleware('permission:games.challenges.view')->name('quiz.sets.show');
+            Route::put('quiz/sets/{set}', [GameQuizSetController::class, 'update'])
+                ->middleware('permission:games.challenges.update')->name('quiz.sets.update');
+            Route::delete('quiz/sets/{set}', [GameQuizSetController::class, 'destroy'])
+                ->middleware('permission:games.challenges.delete')->name('quiz.sets.destroy');
+            Route::post('quiz/sets/{set}/import', [GameQuizSetController::class, 'import'])
+                ->middleware('permission:games.challenges.update')->name('quiz.sets.import');
+            Route::post('quiz/sets/{set}/questions', [GameQuizSetController::class, 'storeQuestion'])
+                ->middleware('permission:games.challenges.update')->name('quiz.sets.questions.store');
+            Route::put('quiz/sets/{set}/questions/{question}', [GameQuizSetController::class, 'updateQuestion'])
+                ->middleware('permission:games.challenges.update')->name('quiz.sets.questions.update');
+            Route::delete('quiz/sets/{set}/questions/{question}', [GameQuizSetController::class, 'destroyQuestion'])
+                ->middleware('permission:games.challenges.update')->name('quiz.sets.questions.destroy');
+
+            Route::get('quiz', [GameQuizController::class, 'index'])
+                ->middleware('permission:games.challenges.view')->name('quiz.index');
+            Route::get('quiz/create', [GameQuizController::class, 'create'])
+                ->middleware('permission:games.challenges.create')->name('quiz.create');
+            Route::post('quiz', [GameQuizController::class, 'store'])
+                ->middleware('permission:games.challenges.create')->name('quiz.store');
+            Route::get('quiz/{quiz}', [GameQuizController::class, 'show'])
+                ->middleware('permission:games.challenges.view')->name('quiz.show');
+            Route::get('quiz/{quiz}/edit', [GameQuizController::class, 'edit'])
+                ->middleware('permission:games.challenges.update')->name('quiz.edit');
+            Route::put('quiz/{quiz}', [GameQuizController::class, 'update'])
+                ->middleware('permission:games.challenges.update')->name('quiz.update');
+            Route::delete('quiz/{quiz}', [GameQuizController::class, 'destroy'])
+                ->middleware('permission:games.challenges.delete')->name('quiz.destroy');
+
+            // What the host's page asks every two seconds.
+            Route::get('quiz/{quiz}/host.json', [GameQuizController::class, 'host'])
+                ->middleware('permission:games.challenges.view')->name('quiz.host');
+            Route::post('quiz/{quiz}/open', [GameQuizController::class, 'open'])
+                ->middleware('permission:games.challenges.run')->name('quiz.open');
+            Route::post('quiz/{quiz}/start', [GameQuizController::class, 'start'])
+                ->middleware('permission:games.challenges.run')->name('quiz.start');
+            Route::post('quiz/{quiz}/next', [GameQuizController::class, 'next'])
+                ->middleware('permission:games.challenges.run')->name('quiz.next');
+            Route::post('quiz/{quiz}/end', [GameQuizController::class, 'end'])
+                ->middleware('permission:games.challenges.run')->name('quiz.end');
+            Route::delete('quiz/{quiz}/players/{quizPlayer}', [GameQuizController::class, 'removePlayer'])
+                ->middleware('permission:games.challenges.run')->name('quiz.players.remove');
 
             Route::get('settings', [GameSettingsController::class, 'index'])
                 ->middleware('permission:games.settings.view')->name('settings.index');
