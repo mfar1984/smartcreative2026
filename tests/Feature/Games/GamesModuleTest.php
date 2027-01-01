@@ -58,7 +58,7 @@ class GamesModuleTest extends GamesTestCase
         $this->assertNotNull($chess);
         $this->assertSame('Smart Chess', $chess->name);
         $this->assertSame(Game::TIME_ASC, $chess->result_kind);
-        $this->assertSame(4, Game::count());
+        $this->assertSame(5, Game::count());
     }
 
     public function test_seeding_again_keeps_what_staff_changed(): void
@@ -71,7 +71,7 @@ class GamesModuleTest extends GamesTestCase
 
         $this->assertSame('Borneo Rally', $rally->name);
         $this->assertFalse($rally->is_active);
-        $this->assertSame(4, Game::count());
+        $this->assertSame(5, Game::count());
     }
 
     public function test_the_registry_finds_the_class_that_runs_a_game(): void

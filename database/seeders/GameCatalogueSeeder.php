@@ -66,6 +66,15 @@ class GameCatalogueSeeder extends Seeder
                 'is_active' => true,
                 'sort_order' => 40,
             ],
+            [
+                'slug' => 'race',
+                // A working name, like the others: one value on the Catalogue screen.
+                'name' => 'Smart Racing',
+                'description' => 'Race a grid of cars with weapons on the road. Fastest time over the laps wins.',
+                'result_kind' => Game::TIME_ASC,
+                'is_active' => true,
+                'sort_order' => 50,
+            ],
         ];
     }
 }

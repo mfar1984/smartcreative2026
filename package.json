@@ -8,12 +8,15 @@
         "dev:rally": "vite --config vite.rally.config.js",
         "dev:puzzle": "vite --config vite.rally.config.js",
         "dev:chess": "vite --config vite.rally.config.js",
+        "dev:race": "vite --config vite.rally.config.js",
         "build:stages": "node resources/js/games/rally/tools/build-stages.mjs",
         "build:trace-fixtures": "node resources/js/games/rally/tools/build-trace-fixtures.mjs",
         "build:puzzle-fixtures": "node resources/js/games/puzzle/tools/build-trace-fixtures.mjs",
         "build:chess-fixtures": "node resources/js/games/chess/tools/build-fixtures.mjs",
         "build:words-fixtures": "node resources/js/games/words/tools/build-fixtures.mjs",
-        "test:sim": "node --test \"resources/js/games/rally/sim/*.test.js\" \"resources/js/games/puzzle/core/*.test.js\" \"resources/js/games/chess/core/*.test.js\"",
+        "build:circuit": "node resources/js/games/race/tools/build-circuit.mjs",
+        "build:race-fixtures": "node resources/js/games/race/tools/build-fixtures.mjs",
+        "test:sim": "node --test \"resources/js/games/rally/sim/*.test.js\" \"resources/js/games/puzzle/core/*.test.js\" \"resources/js/games/chess/core/*.test.js\" \"resources/js/games/race/sim/*.test.js\"",
         "games:load": "node resources/js/games/tools/load-rehearsal.mjs"
     },
     "devDependencies": {

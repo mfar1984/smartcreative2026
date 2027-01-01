@@ -34,6 +34,8 @@ export default defineConfig({
                 'resources/js/games/words/main.js',
                 'resources/js/games/words/match.js',
                 'resources/js/games/words/live.js',
+                // Smart Racing: three.js once more, in a bundle of its own.
+                'resources/js/games/race/main.js',
             ],
             refresh: true,
         }),
